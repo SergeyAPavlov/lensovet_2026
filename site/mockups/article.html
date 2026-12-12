@@ -17,9 +17,10 @@
   body — текст, подпись и ссылка назад. Закрывающая часть страницы — блок
   home/foot (закрывает <main>, подключает правую колонку и подвал).
 
-  Поля материала: title, date, tags, body (раздел 3). Рубрики — значения поля
-  tags: ссылки на них даёт страница /tags/, здесь они выводятся текстом
-  (раздел 26.6).
+  Поля материала: title, date, tags, rubrics.html, teaser, body (раздел 3).
+  tags.md — значения для коллекции рубрик, rubrics.html — те же рубрики ссылками:
+  печатать значение полем-ссылкой генератор пока не умеет (спека ForkGen, §30),
+  поэтому разметку ссылок держим в контенте.
 -->
 
 <!-- #region open -->
@@ -39,7 +40,7 @@
 
 <article class="article">
   <header class="article__head">
-    <p class="kicker">{{ tags|text }}</p>
+    <p class="kicker">{{ rubrics }}</p>
     <h1 class="article__title">{{ title|text }}</h1>
     <p class="article__meta">
       <time datetime="{{ date|text }}">{{ date|text }}</time>
@@ -53,7 +54,6 @@
   <div class="prose">{{ body }}</div>
 
   <footer class="article__foot">
-    <p class="article__rubrics">Рубрики: <span class="tag tag--blue">{{ tags|text }}</span></p>
     <a class="read-more" href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">
       Все материалы
       <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
@@ -65,7 +65,7 @@
 <!-- Предпросмотр: этот блок при компиляции отбрасывается. -->
 <article class="article">
   <header class="article__head">
-    <p class="kicker">Некрологи</p>
+    <p class="kicker"><a href="#">Некрологи</a></p>
     <h1 class="article__title">Заголовок материала</h1>
     <p class="article__meta">
       <time datetime="2026-12-12">12.12.2026</time>
@@ -78,7 +78,6 @@
     <blockquote><p>Врезная цитата или стихотворная строка.</p></blockquote>
   </div>
   <footer class="article__foot">
-    <p class="article__rubrics">Рубрики: <span class="tag tag--blue">Некрологи</span></p>
     <a class="read-more" href="#">Все материалы</a>
   </footer>
 </article>

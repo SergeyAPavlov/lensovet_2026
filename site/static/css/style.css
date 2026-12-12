@@ -244,28 +244,6 @@ ol {
   background: var(--red-700);
 }
 
-.topbar__rss {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #c4d8e5;
-  text-decoration: none;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.topbar__rss:hover {
-  color: #fff;
-}
-
-.topbar__rss svg {
-  width: 14px;
-  height: 14px;
-  color: var(--sand-300);
-}
-
 /* ── Шапка ──────────────────────────────────────────────────────────── */
 
 .site-header {
@@ -2433,10 +2411,6 @@ ol {
 
   .topbar__actions {
     flex-wrap: wrap;
-  }
-
-  .topbar__rss {
-    display: none;
   }
 
   .filter__btn {

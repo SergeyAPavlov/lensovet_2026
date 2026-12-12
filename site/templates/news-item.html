@@ -1,4 +1,7 @@
-<article class="news-item">
-<time datetime="{{ date|text }}">{{ date|text }}</time>
-<a href="{{ dir.url }}{{ page.index }}">{{ title|text }}</a>
-</article>
+<a class="news-item" href="{{ dir.url }}{{ page.index }}">
+<div class="news-item__body">
+<span class="news-item__date"><time datetime="{{ date|text }}">{{ date|text }}</time></span>
+<h3>{{ title|text }}</h3>
+</div>
+<span class="news-item__arrow" aria-hidden="true"><svg><use href="#i-arrow"></use></svg></span>
+</a>

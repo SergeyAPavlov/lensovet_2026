@@ -5,3 +5,10 @@ composer.phar
 .idea/
 .vscode/
 *.log
+
+# Рабочая папка с исходными материалами проекта (не для гита)
+/materials/
+
+# Артефакты ручного предпросмотра макетов: скриншоты и логи headless-браузера
+/site/mockups/preview-*.png
+/site/mockups/chrome*.txt

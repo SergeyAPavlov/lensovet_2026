@@ -1,7 +1,45 @@
-{{ include "partials/site-head" }}
-{{ include "partials/site-nav" }}
-<main class="home">
-<section class="hero">
-<h1>{{ site.title|text }}</h1>
-{{ body }}
+{{ include "site/head" }}
+{{ include "site/topbar" }}
+{{ include "site/header" }}
+{{ include "site/layout-open" }}
+{{ include "site/nav" }}
+<main class="content" id="main">
+<section class="intro" aria-labelledby="intro-title">
+  <div class="intro__text">
+    <p class="kicker">Первый демократический Совет</p>
+    <h1 id="intro-title">{{ title|text }}</h1>
+    <div class="intro__lead">{{ body }}</div>
+    <div class="intro__actions">
+      <a class="button" href="#">
+        История Совета
+        <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+      </a>
+      <a class="button button--ghost" href="{{ page.base }}{{ page.lang_prefix }}about/{{ page.index }}">О проекте</a>
+    </div>
+    <dl class="intro__stats">
+      <div>
+        <dt>1990–1993</dt>
+        <dd>годы работы</dd>
+      </div>
+      <div>
+        <dt>XXI</dt>
+        <dd>созыв</dd>
+      </div>
+      <div>
+        <dt>22</dt>
+        <dd>главы хроники</dd>
+      </div>
+    </dl>
+  </div>
+
+  <aside class="intro__aside" aria-label="Ключевые сведения об архиве">
+    <span class="intro__aside-label">Архив проекта</span>
+    <strong class="intro__aside-year">1990–1993</strong>
+    <p>XXI созыв Ленинградского городского совета народных депутатов.</p>
+    <ul class="intro__aside-list">
+      <li>22 главы хроники</li>
+      <li>Решения и протоколы</li>
+      <li>Воспоминания депутатов</li>
+    </ul>
+  </aside>
 </section>

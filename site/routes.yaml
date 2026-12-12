@@ -7,8 +7,9 @@ vars:
   base_url: https://lensovet.example
 
 routes:
-  # Главная: шапка и первый экран берутся из макета site/mockups/home.html
-  # (templates/home/*), список новостей — блок с повторителем (раздел 5).
+  # Главная: первый экран, лента новостей и блок «С чего начать» берутся из макета
+  # site/mockups/home.html (templates/home/*), каркас — из mockups/site.html
+  # (templates/site/*, раздел 29). Список новостей — блок с повторителем (раздел 5).
   - path: /
     blocks:
       - { name: hero, template: home/hero }
@@ -21,6 +22,7 @@ routes:
         wrap: home/news
         empty: home/news-empty
         separator: "\n"
+      - { name: explore, template: home/explore }
       - { name: foot, template: home/foot }
 
   - path: /about

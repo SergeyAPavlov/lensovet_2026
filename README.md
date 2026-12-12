@@ -25,7 +25,7 @@
 
 ```powershell
 composer install
-composer mockups      # шаблоны главной из макета: site/mockups/home.html -> site/templates/home/
+composer mockups      # шаблоны из регионов макетов: site/mockups/*.html -> site/templates/<макет>/
 composer build        # сборка сайта в build/
 ```
 
@@ -55,9 +55,17 @@ site/
     not-found/          содержимое build/404.html
   templates/            шаблоны блоков (раздел 7)
     home/               СГЕНЕРИРОВАНО из site/mockups/home.html, руками не править
-    partials/           общие куски: head, nav, foot, pager
+    site/               СГЕНЕРИРОВАНО из site/mockups/site.html: каркас страницы
+    partials/           общие куски страниц старого дизайна: head, nav, foot, pager
   static/               статика; копируется в build/static/ и доступна как site.assets_url
+    css/style.css       оформление нового дизайна
+    css/site.css        оформление страниц старого дизайна (/news, /about, 404)
+    js/site.js          мобильное меню (кнопка «Разделы»)
+    img/                гербы (ship.svg, anchors.svg) и фотография шапки (palace.jpg)
   mockups/              макеты страниц для компилятора шаблонов
+    home.html           главная: регионы hero, news, news-empty, explore, foot
+    site.html           каркас: регионы head, topbar, header, layout-open, nav,
+                        panels, layout-close, footer
 docs/
   spec.md               спецификация ForkGen 1.2.0
   user-guide.md         руководство пользователя ForkGen 1.2.0
@@ -69,11 +77,18 @@ var/                    кэш инкрементальной сборки (в g
 
 - Страница — каталог в `site/content`; `title.md`, `date.md`, `body.md` — её поля.
   Ссылка на запись — `/news/<каталог>/`.
-- Маршрут `/` собирается из трёх блоков: `home/hero`, список новостей (`wrap: home/news`,
-  `empty: home/news-empty`) и `home/foot`. Первые три шаблона — из макета, поэтому вёрстку
-  главной правят в `site/mockups/home.html`, а затем запускают `composer mockups`.
-- Блоки конкатенируются без разделителей, каркас документа (`<html>`, `<head>`, `<body>`)
-  собирают партиалы `partials/site-head` и `partials/site-foot`.
+- Маршрут `/` собирается из четырёх блоков: `home/hero` (открывает `<main>`), список
+  новостей (`wrap: home/news`, `empty: home/news-empty`), `home/explore` и `home/foot`
+  (закрывает `<main>`, подключает правую колонку и подвал). Вёрстку этих блоков правят в
+  `site/mockups/home.html`, а затем запускают `composer mockups`.
+- Каркас документа (`doctype`, `<head>`, шапка, боковые колонки, подвал) — шаблоны `site/*`
+  из `site/mockups/site.html`. Страница подключает их через `{{ include "site/head" }}`,
+  `site/topbar`, `site/header`, `site/layout-open`, `site/nav`, `site/panels`,
+  `site/layout-close`, `site/footer`. Регионы не вкладываются друг в друга (раздел 29.8):
+  внутри `site/*` можно включать только партиалы, у которых нет собственных регионов.
+- Новый дизайн подключает `static/css/style.css` и `static/js/site.js` (мобильное меню);
+  страницы старого дизайна (`/news`, `/news/<слаг>`, `/about`, 404) пока собираются
+  партиалами `partials/*` и стилями `static/css/site.css`.
 - Лента `/news` использует пагинацию (`paginate: { per_page: 5 }`); у отсутствующей
   страницы `page.prev_url`/`page.next_url` пустые, такие ссылки скрывает CSS.
 - `base_url` в `site/routes.yaml` — замените `https://lensovet.example` на настоящий домен:
@@ -82,10 +97,11 @@ var/                    кэш инкрементальной сборки (в g
 ## Рабочий цикл
 
 1. Контент: правьте Markdown в `site/content`, сборка — `composer build`.
-2. Вёрстка страниц: шаблоны в `site/templates` (кроме `templates/home`).
-3. Вёрстка главной: макет `site/mockups/home.html` → `composer mockups` → `composer build`.
-   `composer check` показывает расхождения между макетом и `site/templates/home` (код 1 при
-   расхождениях, удобно для CI).
+2. Вёрстка страниц старого дизайна: партиалы `site/templates/partials` и шаблоны страниц
+   (`page`, `post`, `news-list`, `news-list-empty`).
+3. Вёрстка: макет `site/mockups/home.html` или `site/mockups/site.html` → `composer mockups`
+   → `composer build`. `composer check` показывает расхождения между макетами и
+   `site/templates` (код 1 при расхождениях, удобно для CI).
 4. Просмотр: `composer serve` (пересборка при изменении файлов).
 5. Публикация: содержимое `build/` целиком на статический хостинг.
 
@@ -93,7 +109,11 @@ var/                    кэш инкрементальной сборки (в g
 
 - Тексты и даты в `site/content` — заготовка: замените их на реальные материалы совета.
 - Коммитится `composer.lock`; `vendor/`, `build/`, `var/` — нет.
-- `site/templates/home/*.html` генерируются компилятором, но коммитятся: сборка не требует
-  запускать `mockups`. Править их вручную бессмысленно — следующая компиляция перезапишет.
+- `site/templates/home/*.html` и `site/templates/site/*.html` генерируются компилятором, но
+  коммитятся: сборка не требует запускать `mockups`. Править их вручную бессмысленно —
+  следующая компиляция перезапишет.
+- В макетах стоят плейсхолдеры (`{{ title|text }}`, `{{ items }}`), поэтому файл макета в
+  браузере показывает их как текст. Готовую страницу смотрите в `build/index.html` или через
+  `composer serve`. Каркас в `home.html` не дублируется — он подключается из `site.html`.
 - Документация в `docs/` — копия документации генератора версии 1.2.0; при обновлении
   ForkGen обновите и её (источник: `../forkgen/docs`).

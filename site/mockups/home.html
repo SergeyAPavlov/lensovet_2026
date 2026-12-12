@@ -2,44 +2,143 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>Ленсовет — главная</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Макет главной — Ленсовет</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="../static/js/site.js" defer></script>
 </head>
-<body class="mock">
+<body id="top">
 <!--
-  Макет главной страницы (docs/spec.md, раздел 29). Между маркерами region и endregion
-  лежат тела шаблонов; "composer mockups" пишет их в site/templates/home/<регион>.html.
-  Вся разметка вне регионов — включая эту заметку, <head> и закрывающие теги — при
-  компиляции отбрасывается: каркас страницы собирают шаблоны блоков и партиалы.
+  Мокап главной страницы (docs/spec.md, раздел 29). "composer mockups"
+  компилирует регионы в site/templates/home/<регион>.html, разметка вне регионов
+  отбрасывается.
+
+  Каркас (шапка, боковые колонки, подвал) живёт в mockups/site.html и
+  подключается через {{ include "site/..." }}; тут только центральная колонка.
+  Тело региона переносится в шаблон байт в байт, поэтому плейсхолдеры пишутся
+  здесь: {{ title|text }}, {{ body }}, {{ items }}, {{ page.base }}.
+
+  Готовая страница — build/index.html: "composer build", локальный просмотр —
+  "composer serve".
 -->
 
 <!-- #region hero -->
-{{ include "partials/site-head" }}
-{{ include "partials/site-nav" }}
-<main class="home">
-<section class="hero">
-<h1>{{ site.title|text }}</h1>
-{{ body }}
+{{ include "site/head" }}
+{{ include "site/topbar" }}
+{{ include "site/header" }}
+{{ include "site/layout-open" }}
+{{ include "site/nav" }}
+<main class="content" id="main">
+<section class="intro" aria-labelledby="intro-title">
+  <div class="intro__text">
+    <p class="kicker">Первый демократический Совет</p>
+    <h1 id="intro-title">{{ title|text }}</h1>
+    <div class="intro__lead">{{ body }}</div>
+    <div class="intro__actions">
+      <a class="button" href="#">
+        История Совета
+        <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+      </a>
+      <a class="button button--ghost" href="{{ page.base }}{{ page.lang_prefix }}about/{{ page.index }}">О проекте</a>
+    </div>
+    <dl class="intro__stats">
+      <div>
+        <dt>1990–1993</dt>
+        <dd>годы работы</dd>
+      </div>
+      <div>
+        <dt>XXI</dt>
+        <dd>созыв</dd>
+      </div>
+      <div>
+        <dt>22</dt>
+        <dd>главы хроники</dd>
+      </div>
+    </dl>
+  </div>
+
+  <aside class="intro__aside" aria-label="Ключевые сведения об архиве">
+    <span class="intro__aside-label">Архив проекта</span>
+    <strong class="intro__aside-year">1990–1993</strong>
+    <p>XXI созыв Ленинградского городского совета народных депутатов.</p>
+    <ul class="intro__aside-list">
+      <li>22 главы хроники</li>
+      <li>Решения и протоколы</li>
+      <li>Воспоминания депутатов</li>
+    </ul>
+  </aside>
 </section>
 <!-- #endregion hero -->
 
 <!-- #region news -->
-<section class="news">
-<h2>Новости</h2>
-<div class="news-list">{{ items }}</div>
-<p class="more"><a href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">Все новости</a></p>
+<section class="news-section" aria-labelledby="news-title">
+  <div class="section-head">
+    <div>
+      <p class="kicker">Лента</p>
+      <h2 id="news-title">Новости и материалы</h2>
+    </div>
+    <a class="read-more" href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">
+      Все новости
+      <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+    </a>
+  </div>
+  <div class="news-list">{{ items }}</div>
 </section>
 <!-- #endregion news -->
 
 <!-- #region news-empty -->
-<section class="news">
-<h2>Новости</h2>
-<p class="empty">Пока новостей нет.</p>
+<section class="news-section" aria-labelledby="news-title">
+  <div class="section-head">
+    <div>
+      <p class="kicker">Лента</p>
+      <h2 id="news-title">Новости и материалы</h2>
+    </div>
+    <a class="read-more" href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">
+      Все новости
+      <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+    </a>
+  </div>
+  <p class="news-empty">Пока новостей нет: материалы появятся позже.</p>
 </section>
 <!-- #endregion news-empty -->
 
+<!-- #region explore -->
+<section class="explore" aria-labelledby="explore-title">
+  <div class="section-head">
+    <div>
+      <p class="kicker">Навигатор</p>
+      <h2 id="explore-title">С чего начать</h2>
+    </div>
+  </div>
+  <div class="explore-grid">
+    <a class="explore-card" href="#">
+      <span class="explore-card__num">01 · Хроника</span>
+      <h3>Хроника последнего Ленсовета</h3>
+      <p>Двадцать две главы о работе Совета: от первой сессии до последней.</p>
+      <span class="explore-card__more">Читать <svg aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+    </a>
+    <a class="explore-card" href="#">
+      <span class="explore-card__num">02 · Люди</span>
+      <h3>Депутаты</h3>
+      <p>Алфавитный индекс и персональные страницы депутатов XXI созыва.</p>
+      <span class="explore-card__more">Открыть <svg aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+    </a>
+    <a class="explore-card" href="#">
+      <span class="explore-card__num">03 · Документы</span>
+      <h3>Решения и документы</h3>
+      <p>Протоколы заседаний, постановления и материалы комиссий.</p>
+      <span class="explore-card__more">Смотреть <svg aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+    </a>
+  </div>
+</section>
+<!-- #endregion explore -->
+
 <!-- #region foot -->
 </main>
-{{ include "partials/site-foot" }}
+{{ include "site/panels" }}
+{{ include "site/layout-close" }}
+{{ include "site/footer" }}
 <!-- #endregion foot -->
+
 </body>
 </html>

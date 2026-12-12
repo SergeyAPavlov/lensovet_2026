@@ -1,4 +1,13 @@
-<section class="news">
-<h2>Новости</h2>
-<p class="empty">Пока новостей нет.</p>
+<section class="news-section" aria-labelledby="news-title">
+  <div class="section-head">
+    <div>
+      <p class="kicker">Лента</p>
+      <h2 id="news-title">Новости и материалы</h2>
+    </div>
+    <a class="read-more" href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">
+      Все новости
+      <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+    </a>
+  </div>
+  <p class="news-empty">Пока новостей нет: материалы появятся позже.</p>
 </section>

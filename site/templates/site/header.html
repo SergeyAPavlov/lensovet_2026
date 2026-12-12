@@ -1,0 +1,22 @@
+<header class="site-header">
+  <div class="container site-header__inner">
+    <div class="brand">
+      <img class="brand__ship" src="{{ site.assets_url }}img/ship-mark.svg" width="103" height="107" alt="">
+      <div class="brand__text">
+        <a class="brand__title" href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">{{ site.title|text }} <span>XXI</span></a>
+        <p class="brand__subtitle">Петербургский горсовет</p>
+        <p class="brand__years">1990–1993 · архив материалов</p>
+      </div>
+      <img class="brand__crest" src="{{ site.assets_url }}img/crest.png" width="60" height="68" alt="">
+      <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">
+        <svg aria-hidden="true"><use href="#i-menu"></use></svg>
+        Разделы
+      </button>
+    </div>
+
+    <figure class="header-photo">
+      <img src="{{ site.assets_url }}img/palace.jpg" width="250" height="115" alt="Мариинский дворец — место заседаний Ленсовета">
+      <figcaption>Мариинский дворец</figcaption>
+    </figure>
+  </div>
+</header>

@@ -1,0 +1,105 @@
+<aside class="sidebar sidebar--left" id="sidebar" aria-label="Содержание сайта">
+  <div class="panel nav-panel">
+    <div class="panel__head">
+      <p class="panel__kicker">Содержание</p>
+      <button class="panel__close" type="button" data-nav-close aria-label="Закрыть меню">
+        <svg aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <nav class="site-nav" aria-label="Разделы сайта">
+      <a class="site-nav__home" href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">
+        <svg aria-hidden="true"><use href="#i-home"></use></svg>
+        Главная
+      </a>
+
+      <details class="nav-group">
+        <summary>1990–1993</summary>
+        <ul>
+          <li><a href="#">Хроника</a></li>
+          <li><a href="#">Публикации</a></li>
+          <li><a href="#">Решения</a></li>
+        </ul>
+      </details>
+
+      <details class="nav-group" open>
+        <summary>Новости</summary>
+        <ul>
+          <li><a href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">Лента новостей</a></li>
+          <li><a href="#">Некрологи</a></li>
+        </ul>
+      </details>
+
+      <a class="site-nav__single" href="#">Книги</a>
+
+      <details class="nav-group">
+        <summary>Публикации</summary>
+        <ul>
+          <li><a href="#">Слово депутату</a></li>
+        </ul>
+      </details>
+
+      <details class="nav-group">
+        <summary>ВДК</summary>
+        <ul>
+          <li><a href="#">Объявления</a></li>
+          <li><a href="#">Проекты</a></li>
+          <li><a href="#">Протоколы</a></li>
+          <li><a href="#">Документы</a></li>
+        </ul>
+      </details>
+
+      <details class="nav-group">
+        <summary>Встречи и юбилеи</summary>
+        <ul>
+          <li><a href="#">В 2006 году</a></li>
+          <li><a href="#">Юбилей 2005</a></li>
+          <li><a href="#">Протоколы оргкомитета</a></li>
+          <li><a href="#">Юбилейное заседание 2005</a></li>
+          <li><a href="#">Юбилей 2010</a></li>
+          <li><a href="#">Юбилейное заседание 2010</a></li>
+          <li><a href="#">Юбилей 2015</a></li>
+        </ul>
+      </details>
+
+      <details class="nav-group">
+        <summary>Фотогалереи</summary>
+        <ul>
+          <li><a href="#">Депутаты</a></li>
+          <li><a href="#">Фото 4 апреля 2005 года</a></li>
+        </ul>
+      </details>
+
+      <a class="site-nav__single" href="#">Форум</a>
+      <a class="site-nav__single" href="{{ page.base }}{{ page.lang_prefix }}about/{{ page.index }}">О сайте</a>
+    </nav>
+  </div>
+
+  <div class="panel archive-panel">
+    <div class="panel__head">
+      <p class="panel__kicker">Архив по годам</p>
+    </div>
+    <div class="panel__body">
+      <div class="year-grid" aria-label="Материалы по годам">
+        <a href="#">2017</a>
+        <a href="#">2015</a>
+        <a href="#">2012</a>
+        <a href="#">2011</a>
+        <a href="#">2010</a>
+        <a href="#">2006</a>
+        <a href="#">2005</a>
+        <a href="#">Все</a>
+      </div>
+      <a class="panel__more" href="#">Все материалы <svg width="13" height="13" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+    </div>
+  </div>
+
+  <div class="panel help-panel">
+    <div class="panel__head panel__head--sand">
+      <p class="panel__kicker">Проект</p>
+    </div>
+    <div class="panel__body">
+      <p>Сайт сохраняет историю первого демократического Совета Петербурга и его депутатов.</p>
+      <a class="panel__more" href="{{ page.base }}{{ page.lang_prefix }}about/{{ page.index }}">О проекте <svg width="13" height="13" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+    </div>
+  </div>
+</aside>

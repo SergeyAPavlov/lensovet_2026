@@ -1,0 +1,55 @@
+<footer class="site-footer">
+  <div class="container footer__top">
+    <div>
+      <div class="footer__brand">
+        <img class="footer__crest" src="{{ site.assets_url }}img/crest.png" width="60" height="68" alt="">
+        <div>
+          <a class="brand__title" href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">{{ site.title|text }} <span>XXI</span></a>
+          <p class="brand__subtitle">Петербургский горсовет</p>
+        </div>
+      </div>
+      <p class="footer__desc">
+        Архив материалов о первом демократическом Совете Санкт-Петербурга.
+        Новости, документы, хроника и воспоминания участников.
+      </p>
+    </div>
+
+    <nav class="footer__cols" aria-label="Навигация в подвале">
+      <div class="footer__col">
+        <h3>Разделы</h3>
+        <ul>
+          <li><a href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">Новости</a></li>
+          <li><a href="#">История Совета</a></li>
+          <li><a href="#">Документы</a></li>
+          <li><a href="#">Депутаты</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h3>Проект</h3>
+        <ul>
+          <li><a href="{{ page.base }}{{ page.lang_prefix }}about/{{ page.index }}">О сайте</a></li>
+          <li><a href="#">Фотогалереи</a></li>
+          <li><a href="#">Форум</a></li>
+          <li><a href="#">Дружественные сайты</a></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h3>Архив</h3>
+        <ul>
+          <li><a href="#">1990–1993</a></li>
+          <li><a href="#">ВДК</a></li>
+          <li><a href="#">Встречи и юбилеи</a></li>
+          <li><a href="#">Книги</a></li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+
+  <div class="container footer__bottom">
+    <p>© 1990–2026 {{ site.title|text }} XXI созыва · Санкт-Петербург</p>
+    <p><a href="#top">Наверх ↑</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

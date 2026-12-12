@@ -1,0 +1,52 @@
+# Схема маршрутов (docs/spec.md, раздел 4). Каталог контента = страница,
+# файл в каталоге = поле страницы (раздел 3).
+vars:
+  title: Ленсовет
+  description: "Сайт совета: новости, решения и материалы собраний."
+  # Абсолютный адрес нужен для page.url и sitemap.xml (раздел 22): замените на домен сайта.
+  base_url: https://lensovet.example
+
+routes:
+  # Главная: шапка и первый экран берутся из макета site/mockups/home.html
+  # (templates/home/*), список новостей — блок с повторителем (раздел 5).
+  - path: /
+    blocks:
+      - { name: hero, template: home/hero }
+      - name: news
+        path: "/news[]"
+        repeat: all
+        sort: date
+        order: desc
+        template: news-item
+        wrap: home/news
+        empty: home/news-empty
+        separator: "\n"
+      - { name: foot, template: home/foot }
+
+  - path: /about
+    blocks:
+      - { name: body, template: page }
+
+  # Лента новостей с пагинацией (раздел 19): "news/page/2/" и т. д.
+  - path: /news
+    paginate: { per_page: 5 }
+    blocks:
+      - name: posts
+        path: "[]"
+        repeat: page
+        sort: date
+        order: desc
+        template: news-item
+        wrap: news-list
+        empty: news-list-empty
+        separator: "\n"
+
+  - path: /news/*
+    blocks:
+      - { name: post, template: post }
+
+  # Страница ошибки для статического хостинга: build/404.html (раздел 24).
+  - path: /not-found
+    page_file: 404.html
+    blocks:
+      - { name: body, template: page }

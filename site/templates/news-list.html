@@ -1,0 +1,9 @@
+{{ include "partials/site-head" }}
+{{ include "partials/site-nav" }}
+<main class="news">
+<h1>{{ title|text }}</h1>
+{{ body }}
+<div class="news-list">{{ items }}</div>
+{{ include "partials/pager" }}
+</main>
+{{ include "partials/site-foot" }}

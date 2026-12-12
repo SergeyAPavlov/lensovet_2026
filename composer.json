@@ -1,0 +1,39 @@
+{
+    "name": "sergeyapavlov/lensovet",
+    "description": "Сайт «Ленсовет» на статическом генераторе ForkGen.",
+    "type": "project",
+    "license": "proprietary",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../forkgen",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../fj",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "sergeyapavlov/forkgen": "^1.2",
+        "sergeyapavlov/php-fork-join": "dev-master"
+    },
+    "scripts": {
+        "build": "forkgen build --config=site/config.php",
+        "serve": "forkgen serve --config=site/config.php",
+        "mockups": "forkgen mockups --config=site/config.php",
+        "check": "forkgen mockups --config=site/config.php --check"
+    },
+    "config": {
+        "sort-packages": true,
+        "platform": {
+            "php": "8.1.0"
+        }
+    }
+}

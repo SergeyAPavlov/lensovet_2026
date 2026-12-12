@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Ленсовет — главная</title>
+</head>
+<body class="mock">
+<!--
+  Макет главной страницы (docs/spec.md, раздел 29). Между маркерами region и endregion
+  лежат тела шаблонов; "composer mockups" пишет их в site/templates/home/<регион>.html.
+  Вся разметка вне регионов — включая эту заметку, <head> и закрывающие теги — при
+  компиляции отбрасывается: каркас страницы собирают шаблоны блоков и партиалы.
+-->
+
+<!-- #region hero -->
+{{ include "partials/site-head" }}
+{{ include "partials/site-nav" }}
+<main class="home">
+<section class="hero">
+<h1>{{ site.title|text }}</h1>
+{{ body }}
+</section>
+<!-- #endregion hero -->
+
+<!-- #region news -->
+<section class="news">
+<h2>Новости</h2>
+<div class="news-list">{{ items }}</div>
+<p class="more"><a href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">Все новости</a></p>
+</section>
+<!-- #endregion news -->
+
+<!-- #region news-empty -->
+<section class="news">
+<h2>Новости</h2>
+<p class="empty">Пока новостей нет.</p>
+</section>
+<!-- #endregion news-empty -->
+
+<!-- #region foot -->
+</main>
+{{ include "partials/site-foot" }}
+<!-- #endregion foot -->
+</body>
+</html>

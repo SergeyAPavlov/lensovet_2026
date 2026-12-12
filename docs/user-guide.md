@@ -1,0 +1,534 @@
+# ForkGen — user guide
+
+How to build a static site **without changing any code**: the content model, the routing
+schema, templates, configuration and commands. Version 1.0.0. This is a user-facing document;
+the full normative specification is [`spec.md`](spec.md) (in Russian).
+
+## 1. What it is and what you need
+
+ForkGen is a static site generator for PHP 8.1+. A `content/` directory tree becomes HTML:
+**a directory is a page, a file is a field**. Every page is rendered in its own process
+(a fork), so a broken template fails only its own page while the others are still written.
+PHP is never executed in templates or content.
+
+Requirements: PHP 8.1+ and Composer. Install the dependencies:
+
+```bash
+composer install
+```
+
+## 2. Commands
+
+```bash
+php bin/forkgen build [--config=site/config.php] [--clean] [--now=2026-01-01T00:00:00Z]
+php bin/forkgen serve [--config=site/config.php] [--port=8000] [--now=...]
+php bin/forkgen mockups [--config=site/config.php] [--check] [--dry-run] [--force]
+php bin/forkgen help
+php bin/forkgen --version
+```
+
+| Command/option | Meaning |
+|---|---|
+| `build` | build the site into `output_dir` |
+| `serve` | dev mode: build, start `php -S`, rebuild when sources change |
+| `mockups` | compile block templates from the regions of the mockups (specification, section 29) |
+| `--config=PATH` | config file (default `site/config.php`) |
+| `--clean` | wipe `output_dir` and the cache before the build (build only) |
+| `--now=VALUE` | freeze "now", ISO-8601, for a reproducible build |
+| `--port=N` | dev-server port, 1–65535, default 8000 (serve only) |
+| `--check` | compare `templates_dir` with the mockups, write nothing (mockups only) |
+| `--dry-run` | print the plan, write nothing (mockups only) |
+| `--force` | write next to files no region produces (mockups only) |
+| `--mockups-dir=DIR` | mockups directory instead of `mockups_dir`, relative to cwd (mockups only) |
+
+The report goes to stdout, errors go to stderr with the `forkgen: ` prefix. Exit codes: `0` —
+everything built, `1` — config/schema/build error (and mockup drift for `mockups --check`),
+`2` — CLI error (unknown command or option, an invalid `--now`/`--port`, an unconfigured
+mockups directory).
+
+## 3. A minimal site
+
+Tree:
+
+```
+site/
+  config.php
+  routes.yaml
+  content/
+    title.md
+  templates/
+    page.html
+```
+
+`site/config.php`:
+
+```php
+<?php
+
+return [
+    'content_dir'   => __DIR__ . '/content',
+    'templates_dir' => __DIR__ . '/templates',
+    'output_dir'    => dirname(__DIR__) . '/build',
+];
+```
+
+`site/routes.yaml`:
+
+```yaml
+routes:
+  - path: /
+    blocks:
+      - { name: body, template: page }
+```
+
+`site/content/title.md`:
+
+```markdown
+# Hello
+```
+
+`site/templates/page.html`:
+
+```html
+<!doctype html>
+<h1>{{ title|text }}</h1>
+{{ body }}
+```
+
+Run:
+
+```bash
+php bin/forkgen build --config=site/config.php
+```
+
+The result is `build/index.html` with `<h1>Hello</h1>`. A `content/` directory without a route
+is not built; if no directory matches any route, the build fails with code 1.
+
+## 4. Configuration `site/config.php`
+
+The file returns an array. Relative paths are resolved against the directory of the config.
+
+| Key | Req. | Meaning |
+|---|---|---|
+| `content_dir` | yes | root of the content tree |
+| `templates_dir` | yes | directory of block templates |
+| `output_dir` | yes | build directory (created) |
+| `routes_file` | no | schema file; defaults to `routes.yaml` next to the config |
+| `assets_dir` | no | static directory; copied to `<output>/<basename>/` |
+| `env` | no | names of environment variables available as `env.NAME` |
+| `incremental` | no | reuse unchanged pages; strict `bool`, default `false` |
+| `cache_dir` | no | key cache directory; defaults to `var` next to the config |
+| `base_path` | no | URL prefix for a build below the domain root; default `/` |
+| `url_style` | no | link form: `absolute` (default), `relative`, `file` |
+| `sitemap` | no | write `<output>/sitemap.xml`; strict `bool`, default `false` |
+| `languages` | no | language codes; non-empty list, first is the default language |
+| `mockups_dir` | no | mockups directory of the `mockups` command; the build never reads it |
+
+Example (from the demo):
+
+```php
+return [
+    'content_dir'   => __DIR__ . '/content',
+    'templates_dir' => __DIR__ . '/templates',
+    'output_dir'    => dirname(__DIR__) . '/build',
+    'assets_dir'    => __DIR__ . '/static',
+    'mockups_dir'   => __DIR__ . '/mockups',
+    'incremental'   => true,
+    'sitemap'       => true,
+    'languages'     => ['ru'],
+];
+```
+
+Rules and invariants:
+
+- An unknown key is an error (`Unknown config key "…"`).
+- `content_dir` and `templates_dir` must exist; `output_dir` and `cache_dir` are created.
+- `output_dir` must not sit inside the sources, sources must not sit inside `output_dir`,
+  sources must not contain each other, and `cache_dir` must not overlap `output_dir` or the
+  sources.
+- `base_path` is normalized to `/my-site/`; segments are lowercase letters, digits, `-`, `_`,
+  `.`, `~`; `..`, `//`, `\` are errors. `base_path` requires `url_style: absolute`.
+- The `assets_dir` name is a URL segment (same rules), otherwise the `site.assets_url` link
+  would disagree with the directory name.
+- `languages` are codes like `^[a-z]{2,8}(-[a-z0-9]{1,8})*$` (`en`, `pt-br`); `EN`, `en_US`,
+  an empty list and duplicates are errors.
+- `incremental` and `sitemap` must be real booleans (`"yes"` is an error).
+- `mockups_dir` is a path like the other directories; its existence is not checked when the
+  config is loaded (`build` never reads the mockups), but it must not sit inside
+  `output_dir`, `content_dir`, `templates_dir` or `assets_dir`, nor contain them.
+
+## 5. Content model
+
+### 5.1 A directory is a page, a file is a field
+
+`content/blog/hello/` is the page `/blog/hello/`. The page's fields are the files in that
+directory:
+
+| Extension | Role |
+|---|---|
+| `.md` | field: Markdown (CommonMark + GFM: tables, `~~strikethrough~~`, autolinks) |
+| `.html` | field: markup as is, byte for byte |
+| `.txt` | field: plain text, paragraphs in `<p>`, escaping `& < > "` |
+| anything else | asset: copied to the output with the same relative path |
+
+The base name of a file is the field name: `content/about/title.md` → field `title`. A field
+is looked up only in its own directory, without recursion. `title.md`, `title.html` and
+`title.txt` at once is a `Duplicate field` error.
+
+### 5.2 Fenced divs
+
+Inside a `.md` field you can name a block that becomes a field of its own:
+
+```markdown
+# Heading
+
+::: note
+Note text.
+:::
+```
+
+`{{ note }}` returns the contents without the wrapper; `{{ body }}` returns the whole document
+where the div stays `<div class="note">…</div>`. An unclosed or nested div, `:::` without a
+name, a duplicate name — all fail validation before the build.
+
+### 5.3 Names
+
+One rule for every directory and file: lowercase letters (Cyrillic included), digits, `-`,
+`_`; file names additionally allow `.` as the extension separator. Uppercase letters, spaces
+and `# ? % & " ' < > | \ * :` are errors with a suggested fix
+(`Invalid name "content/Blog": uppercase is not allowed, use "blog".`). Case is checked, not
+normalized — otherwise the URL would disagree with the directory name.
+
+### 5.4 Service directories (`_`)
+
+A directory or file whose name starts with `_` is a service entry: it is never routed, never
+listed in `skipped`, and never copied. A block may point at it explicitly via `path`
+(`/_shared`, `/_shared[]`) — handy for shared content and drafts.
+
+### 5.5 Assets
+
+Every content file other than `md`/`html`/`txt` is copied to the output with the same path
+(`content/blog/hello/cover.jpg` → `build/blog/hello/cover.jpg`). Hidden files and directories
+(starting with `.`) are ignored.
+
+## 6. The `site/routes.yaml` schema
+
+The schema decides which directories become pages and which blocks a page is made of.
+
+```yaml
+vars:
+  title: ForkGen demo
+  base_url: https://example.test
+  author:
+    name: Sergey          # nesting flattens with dots: site.author.name
+
+routes:
+  - path: /
+    blocks:
+      - { name: hero, template: page }
+```
+
+### 6.1 `vars`
+
+An optional map. Leaves are `string`, `int`, `bool`, `float`; lists and `null` are errors.
+Nested maps flatten with dots and become `site.*` (see §7). The names `base_path` and
+`assets_url` are reserved by built-in values.
+
+### 6.2 A route record
+
+| Key | Type | Req. | Meaning |
+|---|---|---|---|
+| `path` | string | yes | directory path pattern |
+| `paginate` | map | no | `per_page: N` — pagination of the route's list |
+| `page_file` | string | no | file name in the output root instead of `<directory>/index.html` |
+| `blocks` | list | yes | non-empty list of blocks |
+
+### 6.3 `path` patterns
+
+Absolute, with a leading `/`; a trailing `/` is normalized away. `*` is exactly one segment,
+`**` is zero or more segments, only as the last segment.
+
+| Pattern | Matches | Does not match |
+|---|---|---|
+| `/` | `/` | `/about` |
+| `/about` | `/about` | `/about/team` |
+| `/blog/*` | `/blog/hello` | `/blog`, `/blog/a/b` |
+| `/blog/**` | `/blog`, `/blog/hello`, `/blog/a/b` | `/`, `/about` |
+
+The first matching route in list order wins — put the more specific pattern first. There are
+no captures: matched segments are not passed into the template (use `dir.*` instead).
+
+### 6.4 Blocks
+
+| Key | Meaning |
+|---|---|
+| `name` | block name (unique in the route; the field name when there is no `template`) |
+| `path` | source directory; defaults to the page directory |
+| `template` | block template; without it the block is one field `name` |
+| `repeat` | `all`, `range[x:y]` or `page`; only together with `[]` |
+| `sort` | field or `dir.*` to sort items by |
+| `order` | `asc` (default) / `desc` |
+| `wrap` | list wrapper template |
+| `empty` | template for an empty list |
+| `separator` | separator between items, default `"\n"` |
+
+`path` forms: `rel`, `../rel`, `/abs`, any with a `[]` suffix (the direct subdirectories).
+`..` is collapsed, escaping the content root is an error. `template` is a name without an
+extension, the file `<templates_dir>/<name>.html`; a typo is a schema error before the build.
+
+A repeater block example:
+
+```yaml
+- name: posts
+  path: "[]"           # quotes are required: "[]" is a string
+  repeat: all
+  sort: date
+  order: desc
+  template: post-item
+  wrap: post-list
+  empty: post-list-empty
+  separator: "\n"
+```
+
+## 7. Templates and built-in values
+
+### 7.1 Format and placeholders
+
+A text file `<templates_dir>/<name>.html`; PHP is never executed. Rendering is placeholder
+substitution, the rest of the text is copied byte for byte.
+
+| Form | Result |
+|---|---|
+| `{{ name }}` | value as is (HTML) |
+| `{{ name\|text }}` | plain text: tags stripped, entities decoded, `& < > "` escaped |
+| `\{{` | a literal `{{` (for JS templates inside a page) |
+
+Spaces inside the braces are allowed (`{{title}}` = `{{ title }}`). `|text` is required for
+attributes (`href`, `alt`, `datetime`) and `<title>`. There are no other filters;
+`{{ a|raw }}`, `{{ }}`, `{{ a b }}` are errors. There are no conditions, loops or expressions
+in templates. An unknown name is an error listing what is available. Partials are included
+via `{{ include "partials/site-head" }}` (rendered in a child fork of the page).
+
+### 7.2 Built-in values (a closed set)
+
+| Value | Example | Meaning |
+|---|---|---|
+| `site.<path>` | `site.title`, `site.author.name` | `vars` leaves, nesting via dots |
+| `site.base_path` | `/my-site/` | the config prefix |
+| `site.assets_url` | `../../static/` | the `assets_dir` as a link; error without it |
+| `site.lang` | `ru` | default language (needs `languages`) |
+| `dir.name` | `hello` | directory name (empty at the content root) |
+| `dir.path` | `/blog/hello` | directory path without a trailing `/` |
+| `dir.url` | `/blog/hello/` | directory URL with a trailing `/`, form per `url_style` |
+| `dir.mtime` | `2026-12-10T09:15:00Z` | directory modification time, ISO-8601 UTC |
+| `item.index` | `3` | 1-based item number (repeater only) |
+| `item.first` | `true` | first item (repeater only) |
+| `item.last` | `false` | last item (repeater only) |
+| `page.dir.*` | `/blog/` | same, for the page directory, in any context |
+| `page.number` | `2` | pagination page number (only with `paginate`) |
+| `page.total` | `3` | total pagination pages |
+| `page.prev_url` | `/blog/` | previous page link; empty on the first |
+| `page.next_url` | `/blog/page/3/` | next page link; empty on the last |
+| `page.base` | `../../` | prefix from the page to the site root |
+| `page.index` | `index.html` | file name in `file` mode, empty otherwise |
+| `page.url` | `https://…` | absolute canonical URL (needs `base_url`) |
+| `page.value` | `PHP` | collection value (collection page only) |
+| `dir.value` | `PHP` | value of an item on the `/tags/` index |
+| `dir.count` | `2` | record count of a value |
+| `page.lang` | `en` | page language (needs `languages`) |
+| `page.lang_prefix` | `en/` | language URL prefix: `""` or `"<lang>/"` |
+| `page.alternate.<code>` | `/en/blog/` | link to the same page in language `<code>` |
+| `env.<NAME>` | `production` | environment variable from the `env` allowlist |
+| `now` | `2026-12-10T12:34:56Z` | build moment, one value per build |
+
+Times are always ISO-8601 UTC. `now` is one per build and overridden by `--now=…`. `site.*`
+and `env.*` values are inserted as HTML — use `|text` in attributes.
+
+### 7.3 Contexts
+
+| Template | Directory for fields | Additionally |
+|---|---|---|
+| block | block directory (page or `path`) | — |
+| repeater item | item directory | `item.index`, `item.first`, `item.last` |
+| wrapper (`wrap`) | page directory | `items`, `count` |
+| empty list (`empty`) | page directory | `count` = 0 |
+
+`page.dir.*` is available in every context and always points at the page.
+
+### 7.4 Mockups
+
+A mockup is a whole HTML page `<mockups_dir>/<name>.html` whose areas are marked with
+comments; `php bin/forkgen mockups` cuts it into ordinary templates and drops everything
+outside the regions (specification, section 29):
+
+```html
+<!-- #region hero -->
+<section class="hero">
+  <h1>{{ title|text }}</h1>
+</section>
+<!-- #endregion hero -->
+```
+
+- The region `hero` of `mockups/home.html` becomes `templates/home/hero.html` with the
+  template name `home/hero`; a region called `index` means nothing special.
+- The body is copied as written: markers go away with their line, indentation, empty lines
+  and `{{ placeholders }}` stay, so the template is never edited by hand. `\r\n` is written
+  as `\n`.
+- A marker takes a whole line; spaces inside the comment are optional. A region name is
+  lowercase letters, digits, `-`, `_`, starting with a letter; a marker without a name, a
+  mismatched `#endregion`, an unclosed or a nested region fails the mockup, and the message
+  names the line. Composition replaces nesting: `{{ include }}`.
+- Files starting with `_` and files that are not `.html` are ignored; subdirectories are not
+  read.
+- The directory `templates/<name>/` belongs to the compiler: a foreign file there stops the
+  run, `--force` writes next to it and never deletes anything.
+- `--check` is the correspondence mode for CI and pre-commit: it checks the markup, the
+  template bytes, unexpected files and the placeholder syntax; any difference is exit code
+  `1`. `--dry-run` prints the plan and exits `0` whenever the mockups parse.
+- `build` never reads the mockups: a compiled template is visible to the next build at once,
+  and `--clean` leaves the mockups alone.
+
+
+## 8. Repeaters
+
+A block with `path: "[]"` and `repeat` walks the direct subdirectories of its source
+directory.
+
+- `repeat: all` — all items.
+- `repeat: range[x:y]` — a slice, 1-based inclusive indices; `x > y` is empty, out-of-bounds
+  is clamped.
+- `repeat: page` — the items of the current pagination page (needs `paginate` on the route).
+
+The operation order is fixed: **collect items → sort → range/page slice → render**. `sort`
+is a field or `dir.*`, default `dir.name`; `order` is `asc`/`desc`. Numbers compare
+numerically, strings compare naturally without case (`post-2` < `post-10`), ties fall back to
+`dir.name`. A missing sort key is a page error.
+
+`wrap` receives the already-joined `items` and `count`; an empty list renders `empty` (or an
+empty string without it); `separator` is inserted only between items. There are no nested
+repeaters.
+
+## 9. Collections (tags and archives)
+
+A collection turns one field of every record into pages. Declare it next to `vars`:
+
+```yaml
+collections:
+  tags:
+    source: /blog/*     # which directories are the records
+    field: tags         # the field holding the values (comma or newline)
+  archive:
+    source: /blog/*
+    field: date
+    group: month        # 2026-01, 2025-12 (without group — plain values)
+```
+
+Values live in the content (`content/blog/hello/tags.md` → `php, fork-join`), no directories
+are created for them — the pages are virtual. A value route names the collection:
+
+```yaml
+- path: /tags/*
+  collection: tags
+  blocks:
+    - name: posts
+      collection: tags     # the records of this value
+      repeat: all
+      template: post-item
+      sort: date
+      order: desc
+      wrap: value-list
+```
+
+The value index (`/tags/`) is an ordinary route over the real `content/tags/` directory whose
+items are the virtual value directories (`dir.value`, `dir.count`). On a value page
+`page.value` gives the value itself. Values are slugged for URLs (`PHP 8` → `/tags/php-8/`);
+a slug collision is an error. `page_file` is not allowed on a collection route.
+
+## 10. Language versions
+
+`'languages' => ['ru', 'en']` turns the site multilingual. The first code is the default
+language: its files carry no suffix (`title.md`) and its URLs carry no prefix (`/blog/`). A
+translation is a file with the language suffix: `content/about/title.en.md` next to
+`title.md`. A missing translation silently falls back to the base file (a partial translation
+is legal).
+
+Every directory with at least one file of a language gets a mirror under the prefix:
+`/blog/hello/` → `/en/blog/hello/` (with its own `index.html`, assets and fork key). Parents
+are mirrored automatically. Routes never mention the language: `/blog` serves both `/blog/`
+and `/en/blog/`.
+
+In the template:
+
+```html
+<html lang="{{ page.lang }}">
+<link rel="alternate" hreflang="ru" href="{{ page.alternate.ru }}">
+<link rel="alternate" hreflang="en" href="{{ page.alternate.en }}">
+<a href="{{ page.alternate.en }}">English</a>
+```
+
+`site.lang` is the default language, `page.lang` is the page language,
+`page.alternate.<code>` is the link to the same page in another language (`""` when that
+version does not exist). In-language navigation is via `page.lang_prefix` (`""` or `"en/"`):
+`{{ page.base }}{{ page.lang_prefix }}about/` stays in the current language on every page.
+
+## 11. SEO files
+
+- **`page_file`** — a page in a file of the output root instead of `<directory>/index.html`:
+  `page_file: 404.html`, `page_file: feed.xml`. The name is one segment (lowercase letters,
+  digits, `.`, `-`, `_`), incompatible with `paginate` and collections.
+- **`page.url`** — the absolute canonical URL of a page (`base_url` + `base_path` + address);
+  requires `base_url` in `vars`. Used in `<link rel="canonical">`.
+- **`'sitemap' => true`** — writes `<output>/sitemap.xml` with every HTML page in model order
+  (pages with `page_file` and failed pages are not included; `<lastmod>` is deliberately
+  absent).
+
+## 12. Link addressing
+
+The model keeps canonical URLs; the form written into the HTML comes from `url_style`:
+
+| `url_style` | a link to `/about/` built in `/blog/hello/` | use it when |
+|---|---|---|
+| `absolute` (default) | `/about/` | the site owns the domain root |
+| `relative` | `../../about/` | `output_dir` may move or be served from a subdirectory |
+| `file` | `../../about/index.html` | the output opens from disk, without a server |
+
+`base_path` prefixes site-root links (`/my-site/about/`) for a build deployed below the domain
+root; it requires `url_style: absolute`. The built-in values follow the mode:
+`dir.url`/`page.dir.url` stay directory URLs (`{{ dir.url }}pic.png` works everywhere),
+`page.prev_url`/`page.next_url` are already ready for `href`, and `page.base` + `page.index`
+build a link to any page: `{{ page.base }}about/{{ page.index }}`. `site.assets_url` is
+`<page.base><assets_dir name>/`, so `{{ site.assets_url }}css/site.css` works from any depth.
+Hand-written links are not rewritten.
+
+## 13. Incremental builds and the dev server
+
+`'incremental' => true` keeps a per-page key in `<cache_dir>/cache.json` (SHA-256 over the
+content of fields, templates with their include closure, `routes.yaml` and the `env`-allowlist
+values). If the key matches and `index.html` is in place, the page is not rendered — the
+report shows `reused: N`. Pages that read `now`/`dir.mtime` are never cached (`uses now`).
+`--clean` wipes both the output and the cache.
+
+`forkgen serve` builds incrementally, starts `php -S 127.0.0.1:<port> -t <output_dir>` and
+rebuilds when a source changes (polling every 250 ms). There is no live reload — refresh the
+page manually. A failing build is printed and the server keeps running.
+
+## 14. The report and errors
+
+```
+Built 1 of 4 page(s) in 0.005 s (forks: 3, reused: 1).
+  failed /blog/hello/ block #2 "body" (content/blog/hello/body.md): Undefined field "body" ...
+skipped:
+  /drafts/ (no route)
+  /about/ (unchanged)
+warnings:
+  route "/shop/**" matched nothing
+```
+
+Validation collects **all** errors and prints them before the build (code 1); render errors
+belong to the page — it goes into `failed`, the others are written (code 1). `skipped` lists
+the reasons (`no route`, `unchanged`, `uses now`), `warnings` are non-fatal. The full message
+catalog is section 12.3 of the spec.
+
+
+
+

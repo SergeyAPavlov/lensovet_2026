@@ -702,6 +702,44 @@ ol {
   min-width: 0;
 }
 
+/* ── Хлебные крошки ─────────────────────────────────────────────────── */
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.crumbs a {
+  color: var(--blue-700);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--red-600);
+}
+
+.crumbs svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--muted-light);
+}
+
+/* Текущая страница: длинный заголовок материала обрезается многоточием,
+   а не растягивает строку крошек на несколько рядов. */
+.crumbs__current {
+  overflow: hidden;
+  max-width: 52ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .intro {
   position: relative;
   display: grid;
@@ -923,6 +961,334 @@ ol {
   flex: none;
   background: var(--red-600);
   border-radius: 50%;
+}
+
+/* ── Материал: шапка, текст, подпись ────────────────────────────────── */
+
+.article {
+  position: relative;
+  overflow: hidden;
+  padding: 30px 32px 32px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.article::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 96px;
+  height: 4px;
+  background: var(--red-600);
+}
+
+.article__head {
+  max-width: 74ch;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.article__title {
+  margin-top: 11px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(27px, 3.4vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.article__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.article__meta time {
+  font-variant-numeric: tabular-nums;
+}
+
+.article__sep {
+  color: var(--muted-light);
+}
+
+.article__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.article__rubrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.article__foot .read-more {
+  margin-top: 0;
+}
+
+/* Текст из Markdown: колонка до 74 знаков, крупный интерлиньяж, serif
+   в подзаголовках. Раньше в макете был только сброс отступов, поэтому
+   длинный материал выглядел стеной текста. */
+.prose {
+  max-width: 74ch;
+  padding-top: 20px;
+  color: var(--ink-soft);
+  font-size: 16.5px;
+  line-height: 1.72;
+}
+
+.prose > * + * {
+  margin-top: 17px;
+}
+
+.prose h2,
+.prose h3 {
+  color: var(--ink);
+  font-family: var(--font-display);
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+}
+
+.prose h2 {
+  margin-top: 30px;
+  font-size: 25px;
+}
+
+.prose h3 {
+  margin-top: 24px;
+  font-size: 20px;
+}
+
+.prose a {
+  color: var(--blue-700);
+  text-decoration-color: var(--blue-200);
+  text-underline-offset: 0.18em;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--red-500);
+}
+
+.prose strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 22px;
+}
+
+.prose li + li {
+  margin-top: 7px;
+}
+
+.prose li::marker {
+  color: var(--red-600);
+}
+
+.prose blockquote {
+  padding: 4px 0 4px 18px;
+  color: var(--ink);
+  border-left: 3px solid var(--red-600);
+  font-family: var(--font-display);
+  font-size: 18.5px;
+  font-style: italic;
+  line-height: 1.55;
+}
+
+.prose blockquote p + p {
+  margin-top: 8px;
+}
+
+.prose figure {
+  margin: 0;
+}
+
+.prose img {
+  border-radius: var(--radius-sm);
+}
+
+.prose figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.prose hr {
+  margin-block: 26px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.prose th,
+.prose td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+}
+
+.prose th {
+  color: var(--ink);
+  background: var(--blue-100);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.prose tr:last-child td {
+  border-bottom: 0;
+}
+
+.prose code {
+  padding: 1px 5px;
+  color: var(--blue-800);
+  background: var(--blue-100);
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+/* Fenced div из Markdown (docs/spec.md, раздел 6.4): врезка-заметка. */
+.prose .note {
+  padding: 15px 18px;
+  color: var(--ink-soft);
+  background: var(--sand-100);
+  border-left: 3px solid var(--sand-300);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.prose .note p + p {
+  margin-top: 8px;
+}
+
+/* ── Раздел, рубрика и индекс рубрик ────────────────────────────────── */
+
+.term-head {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 30px;
+  background: linear-gradient(135deg, #fff 0%, #f8fbfd 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.term-head::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 76px;
+  height: 3px;
+  background: var(--red-600);
+}
+
+.term-head__title {
+  margin-top: 10px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.term-head__lead {
+  max-width: 70ch;
+  margin-top: 11px;
+  color: var(--ink-soft);
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+.term-head__lead p + p {
+  margin-top: 9px;
+}
+
+.term-head__lead a {
+  color: var(--blue-700);
+}
+
+.term-head__note {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* Индекс рубрик /tags/: имя значения, счётчик записей и ссылка одной пилюлей. */
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-cloud__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tag-cloud__item:hover {
+  background: #f8fbfd;
+  border-color: var(--blue-200);
+}
+
+.tag-cloud__link {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tag-cloud__item:hover .tag-cloud__link {
+  color: var(--blue-700);
+}
+
+.tag-cloud__count {
+  padding: 1px 7px;
+  color: var(--muted);
+  background: var(--blue-100);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Лента новостей ─────────────────────────────────────────────────── */
@@ -1221,6 +1587,19 @@ ol {
   -webkit-line-clamp: 2;
 }
 
+/* Рубрики материала в карточке: значения поля tags как есть (ссылки на них
+   даёт страница /tags/, раздел 26.6 спецификации). */
+.news-item__rubric {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--blue-700);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
 .news-item__arrow {
   align-self: center;
   color: #b3c4d0;
@@ -1302,6 +1681,48 @@ ol {
 .pager__next svg {
   width: 13px;
   height: 13px;
+}
+
+/* Кнопки пагинации — строкой «стрелка + слово»: базовая сетка из
+   `.pager a` складывала иконку и текст в столбик. */
+.pager__prev,
+.pager__next {
+  display: inline-flex !important;
+  align-items: center;
+}
+
+/* Стрелка в разметке смотрит вправо; у «Новее» она развёрнута. */
+.pager__prev svg {
+  width: 13px;
+  height: 13px;
+  transform: rotate(180deg);
+}
+
+.pager__prev {
+  gap: 6px;
+  padding-inline: 11px !important;
+  color: var(--blue-700) !important;
+  font-weight: 600 !important;
+}
+
+/* Первая и последняя страница приходят с пустым href (раздел 19, §19.1):
+   пустую ссылку не показываем, а если обе пусты — прячем весь блок, иначе
+   от пагинации осталась бы одна подпись «Страница 1 из 1». */
+.pager a[href=""] {
+  display: none !important;
+}
+
+.pager:not(:has(a[href]:not([href=""]))) {
+  display: none;
+}
+
+.pager__label {
+  min-width: 0 !important;
+  padding-inline: 10px !important;
+  color: var(--muted) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  font-weight: 500 !important;
 }
 
 .explore-grid {
@@ -1780,6 +2201,14 @@ ol {
     padding-top: 0;
     border-top: 0;
   }
+
+  .article {
+    padding: 26px;
+  }
+
+  .term-head {
+    padding: 22px 24px;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1919,6 +2348,47 @@ ol {
     font-size: 17px;
   }
 
+  .article {
+    padding: 20px 18px 22px;
+    border-radius: var(--radius);
+  }
+
+  .article__title {
+    font-size: clamp(24px, 6.4vw, 32px);
+  }
+
+  .article__foot {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .prose {
+    font-size: 16px;
+  }
+
+  .prose h2 {
+    font-size: 22px;
+  }
+
+  .prose blockquote {
+    font-size: 17px;
+  }
+
+  /* На узком экране текущая крошка переносится, а не обрезается. */
+  .crumbs__current {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .term-head {
+    padding: 20px 18px;
+    border-radius: var(--radius);
+  }
+
+  .term-head__lead {
+    font-size: 14.5px;
+  }
+
   .explore-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1971,6 +2441,18 @@ ol {
 
   .filter__btn {
     font-size: 11px;
+  }
+
+  .prose {
+    font-size: 15.5px;
+  }
+
+  .prose table {
+    font-size: 13px;
+  }
+
+  .tag-cloud__item {
+    padding: 6px 10px;
   }
 
   .lead-story {

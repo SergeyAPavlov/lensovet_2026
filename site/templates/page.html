@@ -1,7 +1,22 @@
-{{ include "partials/site-head" }}
-{{ include "partials/site-nav" }}
-<main class="page">
-<h1>{{ title|text }}</h1>
-{{ body }}
+{{ include "site/head" }}
+{{ include "site/topbar" }}
+{{ include "site/header" }}
+{{ include "site/layout-open" }}
+{{ include "site/nav" }}
+<main class="content" id="main">
+<nav class="crumbs" aria-label="Вы находитесь здесь">
+  <a href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">Главная</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <span class="crumbs__current" aria-current="page">{{ title|text }}</span>
+</nav>
+
+<article class="article article--page">
+  <header class="article__head">
+    <h1 class="article__title">{{ title|text }}</h1>
+  </header>
+  <div class="prose">{{ body }}</div>
+</article>
 </main>
-{{ include "partials/site-foot" }}
+{{ include "site/panels" }}
+{{ include "site/layout-close" }}
+{{ include "site/footer" }}

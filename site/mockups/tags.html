@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Макет индекса рубрик — Ленсовет</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="../static/js/site.js" defer></script>
+</head>
+<body id="top">
+<!--
+  Мокап индекса рубрик /tags/ (docs/spec.md, разделы 26.5 и 29): обычная
+  страница по каталогу content/tags, список элементов — повторитель по
+  виртуальным каталогам коллекции. "composer mockups" компилирует регионы в
+  site/templates/tags/<регион>.html.
+
+  open — каркас, крошки, заголовок и открытый список; item — элемент списка
+  (dir.value, dir.count, dir.url виртуального каталога); foot — закрывающая
+  часть страницы.
+-->
+
+<!-- #region open -->
+{{ include "site/head" }}
+{{ include "site/topbar" }}
+{{ include "site/header" }}
+{{ include "site/layout-open" }}
+{{ include "site/nav" }}
+<main class="content" id="main">
+<nav class="crumbs" aria-label="Вы находитесь здесь">
+  <a href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">Главная</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <span class="crumbs__current" aria-current="page">{{ title|text }}</span>
+</nav>
+
+<header class="term-head">
+  <p class="kicker">Навигатор</p>
+  <h1 class="term-head__title">{{ title|text }}</h1>
+  <div class="term-head__lead">{{ body }}</div>
+</header>
+
+<ul class="tag-cloud">
+<!-- #endregion open -->
+
+<!-- #region item -->
+<li class="tag-cloud__item">
+  <a class="tag-cloud__link" href="{{ dir.url }}{{ page.index }}">{{ dir.value|text }}</a>
+  <span class="tag-cloud__count">{{ dir.count }}</span>
+</li>
+<!-- #endregion item -->
+
+<!-- #region foot -->
+</ul>
+</main>
+
+{{ include "site/panels" }}
+{{ include "site/layout-close" }}
+{{ include "site/footer" }}
+<!-- #endregion foot -->
+
+<!-- Предпросмотр: этот блок при компиляции отбрасывается. -->
+<main class="content">
+  <header class="term-head">
+    <p class="kicker">Навигатор</p>
+    <h1 class="term-head__title">Рубрики</h1>
+    <div class="term-head__lead"><p>Все темы архива: материалы сгруппированы по значению поля tags.</p></div>
+  </header>
+  <ul class="tag-cloud">
+    <li class="tag-cloud__item"><a class="tag-cloud__link" href="#">Некрологи</a> <span class="tag-cloud__count">12</span></li>
+    <li class="tag-cloud__item"><a class="tag-cloud__link" href="#">Хроника</a> <span class="tag-cloud__count">7</span></li>
+    <li class="tag-cloud__item"><a class="tag-cloud__link" href="#">Публикации</a> <span class="tag-cloud__count">3</span></li>
+  </ul>
+</main>
+</body>
+</html>

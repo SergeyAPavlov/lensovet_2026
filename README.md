@@ -52,20 +52,31 @@ site/
     title.md, body.md   главная
     about/              «О совете»
     news/               лента + записи news/<слаг>/
+    tags/               индекс рубрик /tags/
     not-found/          содержимое build/404.html
   templates/            шаблоны блоков (раздел 7)
-    home/               СГЕНЕРИРОВАНО из site/mockups/home.html, руками не править
+    article/            СГЕНЕРИРОВАНО из site/mockups/article.html: open, body
+    listing/            СГЕНЕРИРОВАНО из site/mockups/listing.html: open, list,
+                        list-empty, foot
+    tags/               СГЕНЕРИРОВАНО из site/mockups/tags.html: open, item, foot
+    term/               СГЕНЕРИРОВАНО из site/mockups/term.html: open
+    home/               СГЕНЕРИРОВАНО из site/mockups/home.html: hero, news,
+                        news-empty, explore, foot
     site/               СГЕНЕРИРОВАНО из site/mockups/site.html: каркас страницы
-    partials/           общие куски страниц старого дизайна: head, nav, foot, pager
+    partials/           ручные партиалы: sprite (иконки), value-head (<head> рубрики)
+    news-item.html      карточка записи (шаблон повторителя), page.html — страница
   static/               статика; копируется в build/static/ и доступна как site.assets_url
-    css/style.css       оформление нового дизайна
-    css/site.css        оформление страниц старого дизайна (/news, /about, 404)
+    css/style.css       оформление всего сайта
     js/site.js          мобильное меню (кнопка «Разделы»)
-    img/                гербы (ship.svg, anchors.svg) и фотография шапки (palace.jpg)
+    img/                герб (crest.png), знак-корабль (ship-mark.svg, ship.svg), фото шапки
   mockups/              макеты страниц для компилятора шаблонов
-    home.html           главная: регионы hero, news, news-empty, explore, foot
     site.html           каркас: регионы head, topbar, header, layout-open, nav,
                         panels, layout-close, footer
+    home.html           главная: hero, news, news-empty, explore, foot
+    article.html        материал: open, body
+    listing.html        лента и разделы: open, list, list-empty, foot
+    term.html           рубрика: open
+    tags.html           индекс рубрик: open, item, foot
 docs/
   spec.md               спецификация ForkGen 1.2.0
   user-guide.md         руководство пользователя ForkGen 1.2.0
@@ -86,34 +97,54 @@ var/                    кэш инкрементальной сборки (в g
   `site/topbar`, `site/header`, `site/layout-open`, `site/nav`, `site/panels`,
   `site/layout-close`, `site/footer`. Регионы не вкладываются друг в друга (раздел 29.8):
   внутри `site/*` можно включать только партиалы, у которых нет собственных регионов.
-- Новый дизайн подключает `static/css/style.css` и `static/js/site.js` (мобильное меню);
-  страницы старого дизайна (`/news`, `/news/<слаг>`, `/about`, 404) пока собираются
-  партиалами `partials/*` и стилями `static/css/site.css`.
-- Лента `/news` использует пагинацию (`paginate: { per_page: 5 }`); у отсутствующей
-  страницы `page.prev_url`/`page.next_url` пустые, такие ссылки скрывает CSS.
+- Материал (`/news/<слаг>/`) — блоки `article/open`, `article/body` и закрывающий
+  `home/foot`: крошки, рубрики, дата, текст в `.prose`. Поля материала: `title`, `date`,
+  `tags` (значения через запятую), `teaser` (для карточки), `body`.
+- Лента `/news/` — `listing/open`, повторитель по подкаталогам с `wrap: listing/list`
+  и `listing/foot` с пагинацией (`paginate: { per_page: 3 }`).
+- Рубрики — коллекция по значению поля (раздел 26): `collections.tags` читает `tags.md`
+  записей `/news/*`, страницы `/tags/<слаг>/` строит индекс коллекции (`term/open` +
+  карточки + `listing/foot`), а `/tags/` — обычная страница по каталогу `content/tags`
+  со списком виртуальных каталогов (`tags/open`, `tags/item`, `tags/foot`). Ссылки на
+  рубрику внутри материала не выводятся: шаблон печатает `tags` текстом (26.6).
+- Статические страницы (`/about`, 404) собирает `templates/page.html`; `<head>` страницы
+  рубрики — партиал `partials/value-head`, потому что у виртуального каталога нет поля
+  `title`, а есть `page.value`.
+- Пагинация: `page.prev_url`/`page.next_url` на границах пустые, такие ссылки скрывает
+  CSS (`a[href=""]`), а на единственной странице прячется весь `.pager`.
 - `base_url` в `site/routes.yaml` — замените `https://lensovet.example` на настоящий домен:
   от него зависят `page.url` в `<link rel="canonical">` и `build/sitemap.xml`.
 
 ## Рабочий цикл
 
 1. Контент: правьте Markdown в `site/content`, сборка — `composer build`.
-2. Вёрстка страниц старого дизайна: партиалы `site/templates/partials` и шаблоны страниц
-   (`page`, `post`, `news-list`, `news-list-empty`).
-3. Вёрстка: макет `site/mockups/home.html` или `site/mockups/site.html` → `composer mockups`
-   → `composer build`. `composer check` показывает расхождения между макетами и
-   `site/templates` (код 1 при расхождениях, удобно для CI).
-4. Просмотр: `composer serve` (пересборка при изменении файлов).
-5. Публикация: содержимое `build/` целиком на статический хостинг.
+2. Вёрстка: регион макета в `site/mockups/*.html` → `composer mockups` → `composer build`.
+   `composer check` показывает расхождения между макетами и `site/templates` (код 1 при
+   расхождениях, удобно для CI).
+3. Просмотр: `composer serve` (пересборка при изменении файлов).
+4. Публикация: содержимое `build/` целиком на статический хостинг.
+
+## Чего пока нет
+
+- Формат даты: `date.md` — ISO `ГГГГ-ММ-ДД` (по нему идут сортировка и архивы), фильтров
+  вида `|date` у генератора нет, поэтому в карточках и в подписи материала дата выводится
+  как есть. Человеческий формат — отдельным полем или правкой генератора.
+- Просмотры («16604 reads»), «Кто на сайте», «Популярное сегодня», RSS-лента и поиск по
+  архиву — динамические возможности старого сайта; статическая сборка их не воспроизводит
+  (в шапке осталась форма поиска-заглушка и ссылка на старый `node/feed`).
+- Комментарии: на старом сайте они были за логином; здесь не реализованы.
+- Фотогалереи оформляются средствами `.prose` (картинки в `body.md`), отдельного компонента
+  галереи нет.
 
 ## Замечания
 
 - Тексты и даты в `site/content` — заготовка: замените их на реальные материалы совета.
 - Коммитится `composer.lock`; `vendor/`, `build/`, `var/` — нет.
-- `site/templates/home/*.html` и `site/templates/site/*.html` генерируются компилятором, но
-  коммитятся: сборка не требует запускать `mockups`. Править их вручную бессмысленно —
-  следующая компиляция перезапишет.
+- `site/templates/<макет>/*.html` генерируются компилятором, но коммитятся: сборка не
+  требует запускать `mockups`. Править их вручную бессмысленно — следующая компиляция
+  перезапишет.
 - В макетах стоят плейсхолдеры (`{{ title|text }}`, `{{ items }}`), поэтому файл макета в
   браузере показывает их как текст. Готовую страницу смотрите в `build/index.html` или через
-  `composer serve`. Каркас в `home.html` не дублируется — он подключается из `site.html`.
+  `composer serve`. Каркас в макетах страниц не дублируется — он подключается из `site.html`.
 - Документация в `docs/` — копия документации генератора версии 1.2.0; при обновлении
   ForkGen обновите и её (источник: `../forkgen/docs`).

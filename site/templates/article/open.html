@@ -1,0 +1,24 @@
+{{ include "site/head" }}
+{{ include "site/topbar" }}
+{{ include "site/header" }}
+{{ include "site/layout-open" }}
+{{ include "site/nav" }}
+<main class="content" id="main">
+<nav class="crumbs" aria-label="Вы находитесь здесь">
+  <a href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">Главная</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <a href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">Новости и материалы</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <span class="crumbs__current" aria-current="page">{{ title|text }}</span>
+</nav>
+
+<article class="article">
+  <header class="article__head">
+    <p class="kicker">{{ tags|text }}</p>
+    <h1 class="article__title">{{ title|text }}</h1>
+    <p class="article__meta">
+      <time datetime="{{ date|text }}">{{ date|text }}</time>
+      <span class="article__sep" aria-hidden="true">·</span>
+      <span>Материал из архива</span>
+    </p>
+  </header>

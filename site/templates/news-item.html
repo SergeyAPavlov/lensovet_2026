@@ -2,6 +2,8 @@
 <div class="news-item__body">
 <span class="news-item__date"><time datetime="{{ date|text }}">{{ date|text }}</time></span>
 <h3>{{ title|text }}</h3>
+{{ teaser }}
+<span class="news-item__rubric">{{ tags|text }}</span>
 </div>
 <span class="news-item__arrow" aria-hidden="true"><svg><use href="#i-arrow"></use></svg></span>
 </a>

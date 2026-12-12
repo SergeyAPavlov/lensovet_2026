@@ -6,6 +6,14 @@ vars:
   # Абсолютный адрес нужен для page.url и sitemap.xml (раздел 22): замените на домен сайта.
   base_url: https://lensovet.example
 
+# Коллекции по значению поля (раздел 26): рубрики — значения поля tags записей
+# раздела новостей. Страницы рубрик (/tags/<слаг>/) строит индекс коллекции,
+# каталогов в content/ у них нет.
+collections:
+  tags:
+    source: "/news/*"
+    field: tags
+
 routes:
   # Главная: первый экран, лента новостей и блок «С чего начать» берутся из макета
   # site/mockups/home.html (templates/home/*), каркас — из mockups/site.html
@@ -25,27 +33,63 @@ routes:
       - { name: explore, template: home/explore }
       - { name: foot, template: home/foot }
 
-  - path: /about
-    blocks:
-      - { name: body, template: page }
-
-  # Лента новостей с пагинацией (раздел 19): "news/page/2/" и т. д.
+  # Лента раздела: заголовок и вступление — поля каталога content/news, записи —
+  # подкаталоги, страницы пагинации — news/page/2/ (раздел 19).
   - path: /news
-    paginate: { per_page: 5 }
+    paginate: { per_page: 3 }
     blocks:
+      - { name: open, template: listing/open }
       - name: posts
         path: "[]"
         repeat: page
         sort: date
         order: desc
         template: news-item
-        wrap: news-list
-        empty: news-list-empty
+        wrap: listing/list
+        empty: listing/list-empty
         separator: "\n"
+      - { name: foot, template: listing/foot }
 
+  # Материал: крошки, рубрики, дата, текст в .prose (макет mockups/article.html).
   - path: /news/*
     blocks:
-      - { name: post, template: post }
+      - { name: open, template: article/open }
+      - { name: body, template: article/body }
+      - { name: foot, template: home/foot }
+
+  # Индекс рубрик: обычная страница по каталогу content/tags, элементы списка —
+  # виртуальные каталоги коллекции (раздел 26.5).
+  - path: /tags
+    blocks:
+      - { name: open, template: tags/open }
+      - name: items
+        path: "[]"
+        repeat: all
+        template: tags/item
+        separator: "\n"
+      - { name: foot, template: tags/foot }
+
+  # Страница рубрики: path — форма значения, записи значения — блок collection
+  # (раздел 26.4). Пагинация режет записи значения: /tags/хроника/page/2/.
+  - path: /tags/*
+    collection: tags
+    paginate: { per_page: 3 }
+    blocks:
+      - { name: open, template: term/open }
+      - name: posts
+        collection: tags
+        repeat: page
+        sort: date
+        order: desc
+        template: news-item
+        wrap: listing/list
+        empty: listing/list-empty
+        separator: "\n"
+      - { name: foot, template: listing/foot }
+
+  - path: /about
+    blocks:
+      - { name: body, template: page }
 
   # Страница ошибки для статического хостинга: build/404.html (раздел 24).
   - path: /not-found

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Макет страницы материала — Ленсовет</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="../static/js/site.js" defer></script>
+</head>
+<body id="top">
+<!--
+  Мокап страницы материала (docs/spec.md, раздел 29). "composer mockups"
+  компилирует регионы в site/templates/article/<регион>.html, разметка вне
+  регионов отбрасывается и нужна только для предпросмотра этого файла.
+
+  Регионы делят страницу на две части: open — каркас и шапка материала,
+  body — текст, подпись и ссылка назад. Закрывающая часть страницы — блок
+  home/foot (закрывает <main>, подключает правую колонку и подвал).
+
+  Поля материала: title, date, tags, body (раздел 3). Рубрики — значения поля
+  tags: ссылки на них даёт страница /tags/, здесь они выводятся текстом
+  (раздел 26.6).
+-->
+
+<!-- #region open -->
+{{ include "site/head" }}
+{{ include "site/topbar" }}
+{{ include "site/header" }}
+{{ include "site/layout-open" }}
+{{ include "site/nav" }}
+<main class="content" id="main">
+<nav class="crumbs" aria-label="Вы находитесь здесь">
+  <a href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">Главная</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <a href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">Новости и материалы</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <span class="crumbs__current" aria-current="page">{{ title|text }}</span>
+</nav>
+
+<article class="article">
+  <header class="article__head">
+    <p class="kicker">{{ tags|text }}</p>
+    <h1 class="article__title">{{ title|text }}</h1>
+    <p class="article__meta">
+      <time datetime="{{ date|text }}">{{ date|text }}</time>
+      <span class="article__sep" aria-hidden="true">·</span>
+      <span>Материал из архива</span>
+    </p>
+  </header>
+<!-- #endregion open -->
+
+<!-- #region body -->
+  <div class="prose">{{ body }}</div>
+
+  <footer class="article__foot">
+    <p class="article__rubrics">Рубрики: <span class="tag tag--blue">{{ tags|text }}</span></p>
+    <a class="read-more" href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">
+      Все материалы
+      <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+    </a>
+  </footer>
+</article>
+<!-- #endregion body -->
+
+<!-- Предпросмотр: этот блок при компиляции отбрасывается. -->
+<article class="article">
+  <header class="article__head">
+    <p class="kicker">Некрологи</p>
+    <h1 class="article__title">Заголовок материала</h1>
+    <p class="article__meta">
+      <time datetime="2026-12-12">12.12.2026</time>
+      <span class="article__sep">·</span>
+      <span>Материал из архива</span>
+    </p>
+  </header>
+  <div class="prose">
+    <p>Абзац текста материала: так выглядит набор в центральной колонке.</p>
+    <blockquote><p>Врезная цитата или стихотворная строка.</p></blockquote>
+  </div>
+  <footer class="article__foot">
+    <p class="article__rubrics">Рубрики: <span class="tag tag--blue">Некрологи</span></p>
+    <a class="read-more" href="#">Все материалы</a>
+  </footer>
+</article>
+</main>
+
+{{ include "site/panels" }}
+{{ include "site/layout-close" }}
+{{ include "site/footer" }}
+</body>
+</html>

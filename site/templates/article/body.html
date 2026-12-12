@@ -1,0 +1,10 @@
+  <div class="prose">{{ body }}</div>
+
+  <footer class="article__foot">
+    <p class="article__rubrics">Рубрики: <span class="tag tag--blue">{{ tags|text }}</span></p>
+    <a class="read-more" href="{{ page.base }}{{ page.lang_prefix }}news/{{ page.index }}">
+      Все материалы
+      <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+    </a>
+  </footer>
+</article>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Макет страницы рубрики — Ленсовет</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="../static/js/site.js" defer></script>
+</head>
+<body id="top">
+<!--
+  Мокап страницы рубрики — виртуальной страницы коллекции по значению поля
+  tags (docs/spec.md, раздел 26). "composer mockups" компилирует регион в
+  site/templates/term/open.html.
+
+  У такой страницы нет каталога в content/: полей у неё тоже нет, поэтому
+  <head> собирается партиалом partials/value-head (заголовок — page.value), а
+  заголовок рубрики — page.value и dir.count. Список материалов и пагинация
+  берутся из регионов listing/list, listing/list-empty и listing/foot.
+-->
+
+<!-- #region open -->
+{{ include "partials/value-head" }}
+{{ include "site/topbar" }}
+{{ include "site/header" }}
+{{ include "site/layout-open" }}
+{{ include "site/nav" }}
+<main class="content" id="main">
+<nav class="crumbs" aria-label="Вы находитесь здесь">
+  <a href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">Главная</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <a href="{{ page.base }}{{ page.lang_prefix }}tags/{{ page.index }}">Рубрики</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <span class="crumbs__current" aria-current="page">{{ page.value|text }}</span>
+</nav>
+
+<header class="term-head">
+  <p class="kicker">Рубрика архива</p>
+  <h1 class="term-head__title">{{ page.value|text }}</h1>
+  <p class="term-head__note">Материалов в рубрике: {{ dir.count }}</p>
+</header>
+<!-- #endregion open -->
+
+<!-- Предпросмотр: этот блок при компиляции отбрасывается. -->
+<main class="content">
+  <header class="term-head">
+    <p class="kicker">Рубрика архива</p>
+    <h1 class="term-head__title">Некрологи</h1>
+    <p class="term-head__note">Материалов в рубрике: 12</p>
+  </header>
+</main>
+</body>
+</html>

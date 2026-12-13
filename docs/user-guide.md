@@ -447,6 +447,10 @@ items are the virtual value directories (`dir.value`, `dir.count`). On a value p
 `Депутаты` → `/tags/deputaty/`); Cyrillic is transliterated, a slug collision is an error.
 `page_file` is not allowed on a collection route.
 
+`values` on the collection declares values that get a page before a record carries them (a menu
+tag filled later): the value joins the index with `dir.count` = 0 and has one empty page.
+`values` is not allowed with `group`.
+
 ## 10. Language versions
 
 `'languages' => ['ru', 'en']` turns the site multilingual. The first code is the default

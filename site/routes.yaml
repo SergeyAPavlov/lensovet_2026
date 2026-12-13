@@ -24,7 +24,7 @@ routes:
       - name: news
         path: "/news[]"
         repeat: all
-        sort: date
+        sort: rank
         order: desc
         template: news-item
         wrap: home/news
@@ -42,7 +42,7 @@ routes:
       - name: posts
         path: "[]"
         repeat: page
-        sort: date
+        sort: rank
         order: desc
         template: news-item
         wrap: listing/list
@@ -50,12 +50,18 @@ routes:
         separator: "\n"
       - { name: foot, template: listing/foot }
 
-  # Материал: крошки, рубрики, дата, текст в .prose (макет mockups/article.html).
+  # Материал: крошки, рубрики, текст в .prose (макет mockups/article.html).
   - path: /news/*
     blocks:
       - { name: open, template: article/open }
       - { name: body, template: article/body }
       - { name: foot, template: home/foot }
+
+  # Страница: биографии депутатов и служебные страницы архива. Своего раздела у них нет,
+  # поэтому общий шаблон page (заголовок, крошки, .prose) и адрес /info/<слаг>/.
+  - path: /info/*
+    blocks:
+      - { name: body, template: page }
 
   # Индекс рубрик: обычная страница по каталогу content/tags, элементы списка —
   # виртуальные каталоги коллекции (раздел 26.5).
@@ -79,7 +85,7 @@ routes:
       - name: posts
         collection: tags
         repeat: page
-        sort: date
+        sort: rank
         order: desc
         template: news-item
         wrap: listing/list

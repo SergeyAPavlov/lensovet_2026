@@ -3,9 +3,7 @@
 На сайте используются материалы книги ["Автобиография Петербургского горсовета"](/news/vyshla-v-svet-kniga-avtobiografija-peterburgskogo-gorsoveta/) (© Н.Н.Смирнов, А.П.Сазанов).
 
 <strong>Контакты:</strong>\
-Сергей Павлов:
-
-<div class="note"><p>Фотография отсутствует. Файл: <code>http://savl.spb.ru/images/post.gif</code>.</p></div>
+Сергей Павлов: [sa_pavlov@mail.ru](mailto:sa_pavlov@mail.ru)
 
 Александр Сазанов [sazanov@infos.ru](mailto:sazanov@infos.ru)
 

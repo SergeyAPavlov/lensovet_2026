@@ -1,4 +1,4 @@
-<div class="note"><p>Фотография отсутствует. Файл: <code>/files/images/egorovak.thumbnail.jpg</code>.</p></div>
+![Егоров Александр Кирянович](egorov.jpg)
 
 С глубоким прискорбием сообщаем о смерти депутата Ленсовета [Александра Кирьяновича Егорова](/info/egorov-aleksandr-kirjanovich/).
 

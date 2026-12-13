@@ -7,11 +7,13 @@ vars:
   base_url: https://lensovet.example
 
 # Коллекции по значению поля (раздел 26): рубрики — значения поля tags записей
-# раздела новостей. Страницы рубрик (/tags/<слаг>/) строит индекс коллекции,
-# каталогов в content/ у них нет.
+# новостей и некрологов. Страницы рубрик (/tags/<слаг>/) строит индекс коллекции,
+# каталогов в content/ у них нет. Шаблон "/**" нужен, чтобы страница
+# /tags/nekrologi/ по-прежнему показывала материалы из отдельного раздела
+# content/obituaries.
 collections:
   tags:
-    source: "/news/*"
+    source: "/**"
     field: tags
     # Значения, у которых ещё нет материалов. Объявленное значение получает
     # пустую страницу тега и попадает в /tags/ со счётчиком 0; когда у записи
@@ -136,6 +138,15 @@ routes:
     blocks:
       - { name: open, template: article/open }
       - { name: body, template: article/body }
+      - { name: foot, template: home/foot }
+
+  # Некрологи: отдельные материалы раздела content/obituaries. Страница-хаб —
+  # существующая рубрика /tags/nekrologi/; в шапке материала и в ссылке «Все
+  # некрологи» ведём на неё, а не в общую ленту новостей.
+  - path: /obituaries/*
+    blocks:
+      - { name: open, template: obituary/open }
+      - { name: body, template: obituary/body }
       - { name: foot, template: home/foot }
 
   # Служебная страница архива: биографии депутатов выделены в /bio/*, здесь остались

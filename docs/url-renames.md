@@ -56,6 +56,31 @@
 | `/node/25/` | `/gallery/sergej-ryabov/` |
 | `/node/26/` | `/gallery/sergej-pavlov/` |
 
+## Некрологи: `/news/` → `/obituaries/`
+
+13.12.2026 материалы с тегом «Некрологи» вынесены из ленты новостей в отдельный раздел.
+Страница-хаб осталась прежней — `/tags/nekrologi/`; статьи переехали с `/news/<слаг>/` на
+`/obituaries/<слаг>/`, старые адреса должны отвечать **301**.
+
+| Старый URL | Новый URL |
+|---|---|
+| `/news/deputat-lensoveta-zhurnalist-nikolaj-andrushhenko/` | `/obituaries/deputat-lensoveta-zhurnalist-nikolaj-andrushhenko/` |
+| `/news/kak-vkus-u-smerti-bezuprechen/` | `/obituaries/kak-vkus-u-smerti-bezuprechen/` |
+| `/news/m-24-dekabrja-2006-goda-umer-aleksandr-vasilevich-serjakov/` | `/obituaries/m-24-dekabrja-2006-goda-umer-aleksandr-vasilevich-serjakov/` |
+| `/news/m-30-marta-iz-zhizni-ushel-halim-tagirovich-bichurin/` | `/obituaries/m-30-marta-iz-zhizni-ushel-halim-tagirovich-bichurin/` |
+| `/news/nekrolog-aksakov/` | `/obituaries/nekrolog-aksakov/` |
+| `/news/pohorony-jurija-gladkova/` | `/obituaries/pohorony-jurija-gladkova/` |
+| `/news/skonchalsja-aleksandr-kirjanovich-egorov/` | `/obituaries/skonchalsja-aleksandr-kirjanovich-egorov/` |
+| `/news/skonchalsja-evgenij-aleksandrovich-safronov/` | `/obituaries/skonchalsja-evgenij-aleksandrovich-safronov/` |
+| `/news/skonchalsja-nikolaj-nikolaevich-zhuravskij/` | `/obituaries/skonchalsja-nikolaj-nikolaevich-zhuravskij/` |
+| `/news/skonchalsja-vladislav-grigorevich-shherbakov/` | `/obituaries/skonchalsja-vladislav-grigorevich-shherbakov/` |
+| `/news/spisok-deputatov-petrosoveta-umershih-v-1990-2010-gg/` | `/obituaries/spisok-deputatov-petrosoveta-umershih-v-1990-2010-gg/` |
+| `/news/umer-jurij-dzhanovich-derevjanko/` | `/obituaries/umer-jurij-dzhanovich-derevjanko/` |
+| `/news/umer-jurij-gladkov/` | `/obituaries/umer-jurij-gladkov/` |
+| `/news/umerla-marina-evgenevna-sale/` | `/obituaries/umerla-marina-evgenevna-sale/` |
+| `/news/umerla-nina-ivanovna-palmova/` | `/obituaries/umerla-nina-ivanovna-palmova/` |
+| `/news/ushel-iz-zhizni-valentin-majorov/` | `/obituaries/ushel-iz-zhizni-valentin-majorov/` |
+
 ## Биографии: `/info/` → `/bio/`
 
 13.12.2026 биографии депутатов выделены из `info` в `bio`. Служебные страницы

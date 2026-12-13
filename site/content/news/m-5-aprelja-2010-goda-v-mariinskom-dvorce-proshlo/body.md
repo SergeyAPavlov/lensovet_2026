@@ -33,6 +33,6 @@
 
 [Тезисы выступления А.Ю.Сунгурова](/news/tezisy-vystuplenija-a-ju-sungurova/)
 
-[Список ушедших из жизни депутатов Ленсовета (Петросовета) XXI созыва](/news/spisok-deputatov-petrosoveta-umershih-v-1990-2010-gg/)
+[Список ушедших из жизни депутатов Ленсовета (Петросовета) XXI созыва](/obituaries/spisok-deputatov-petrosoveta-umershih-v-1990-2010-gg/)
 
 [<strong>Резолюция юбилейного заседания</strong>](/news/rezoljucija-jubilejnogo-sobranija-5-aprelja-2010-goda/)

@@ -13,12 +13,11 @@ collections:
   tags:
     source: "/news/*"
     field: tags
-    # Пункты меню, у которых ещё нет материалов. Объявленное значение получает
+    # Значения, у которых ещё нет материалов. Объявленное значение получает
     # пустую страницу тега и попадает в /tags/ со счётчиком 0; когда у записи
     # появится этот тег, страница наполнится сама.
     values:
       - Депутаты
-      - Фото 4 апреля 2005 года
       - Форум
       - "2017"
       - "2015"
@@ -57,7 +56,7 @@ routes:
   # Лента раздела: заголовок и вступление — поля каталога content/news, записи —
   # подкаталоги, страницы пагинации — news/page/2/ (раздел 19).
   - path: /news
-    paginate: { per_page: 3 }
+    paginate: { per_page: 25 }
     blocks:
       - { name: open, template: listing/open }
       - name: posts
@@ -80,13 +79,14 @@ routes:
     blocks:
       - { name: body, template: page }
 
-  # Биографии депутатов: список раздела с пагинацией (/bio/page/2/), алфавитные
-  # страницы коллекции bios (/bio/letters/a/) и страница депутата (/bio/<слаг>/).
+  # Биографии депутатов: алфавитные страницы коллекции bios (/bio/letters/a/)
+  # и страница депутата (/bio/<слаг>/). Общий список /bio/ выводит все 380
+  # карточек на одной странице, без пагинации.
   # Портрет и малое фото лежат в каталоге страницы, поля image/smallimage хранят
   # их имена; шаблоны строят ссылку через dir.url (раздел 10.2 документации).
   - path: /bio/letters/*
     collection: bios
-    paginate: { per_page: 24 }
+    paginate: { per_page: 25 }
     blocks:
       - { name: open, template: bio/letters-open }
       - name: posts
@@ -98,21 +98,38 @@ routes:
         empty: bio/people-empty
       - { name: foot, template: bio/people-foot }
   - path: /bio
-    paginate: { per_page: 24 }
     blocks:
       - { name: open, template: bio/list-open }
       - name: posts
         path: "/bio[]"
-        repeat: page
+        repeat: all
         sort: sort_name
         template: bio/people-item
         wrap: bio/people-list
         empty: bio/people-empty
-      - { name: foot, template: bio/people-foot }
+      - { name: foot, template: bio/people-foot-single }
   - path: /bio/*
     blocks:
       - { name: open, template: bio/page-open }
       - { name: body, template: bio/page-body }
+
+  # Фотогалереи 4 апреля 2005 года: страница дня со списком альбомов и страницы
+  # самих альбомов. Страница альбома выводит только уменьшенные снимки; каждый
+  # снимок — ссылка на большой файл (поле body.html, файлы лежат рядом с ним).
+  - path: /gallery
+    blocks:
+      - { name: open, template: gallery/list-open }
+      - name: albums
+        path: "[]"
+        repeat: all
+        sort: sort_order
+        template: gallery/album-item
+        wrap: gallery/album-list
+        empty: gallery/album-list-empty
+      - { name: foot, template: gallery/foot }
+  - path: /gallery/*
+    blocks:
+      - { name: body, template: gallery/album }
 
   # Материал: крошки, рубрики, текст в .prose (макет mockups/article.html).
   - path: /news/*
@@ -143,7 +160,7 @@ routes:
   # (раздел 26.4). Пагинация режет записи значения: /tags/hronika/page/2/.
   - path: /tags/*
     collection: tags
-    paginate: { per_page: 3 }
+    paginate: { per_page: 25 }
     blocks:
       - { name: open, template: term/open }
       - name: posts

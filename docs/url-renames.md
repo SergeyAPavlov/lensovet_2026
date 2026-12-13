@@ -1,0 +1,42 @@
+# Переименования URL
+
+Правило проекта: в `build/` только строчная латиница, цифры, `-`, `_` и `.`
+(`docs/project-spec.md`, раздел 3.1). 13.12.2026 рубрики переведены с кириллических
+слагов на транслит. Заголовки страниц, материалы и значения `tags.md` не менялись —
+изменились только адреса виртуальных каталогов коллекции `tags`.
+
+На хостинге старые адреса должны отвечать **301** на новые. Пагинация переименовывается
+тем же префиксом: `/tags/<старый>/page/N/` → `/tags/<новый>/page/N/`. Таблица — источник
+для правил хостинга; синтаксис зависит от сервера (nginx, Apache, `_redirects` и т. п.).
+
+| Старый URL | Новый URL |
+|---|---|
+| `/tags/в-2006/` | `/tags/v-2006/` |
+| `/tags/вдк/` | `/tags/vdk/` |
+| `/tags/встречи-и-юбилеи/` | `/tags/vstrechi-i-jubilei/` |
+| `/tags/депутаты/` | `/tags/deputaty/` |
+| `/tags/документы/` | `/tags/dokumenty/` |
+| `/tags/книги/` | `/tags/knigi/` |
+| `/tags/некрологи/` | `/tags/nekrologi/` |
+| `/tags/новости/` | `/tags/novosti/` |
+| `/tags/новости-сайта/` | `/tags/novosti-sajta/` |
+| `/tags/объявления/` | `/tags/objavlenija/` |
+| `/tags/проекты/` | `/tags/proekty/` |
+| `/tags/протоколы/` | `/tags/protokoly/` |
+| `/tags/протоколы-оргкомитета/` | `/tags/protokoly-orgkomiteta/` |
+| `/tags/публикации/` | `/tags/publikacii/` |
+| `/tags/публикации-1990-1993/` | `/tags/publikacii-1990-1993/` |
+| `/tags/решения/` | `/tags/reshenija/` |
+| `/tags/слово-депутату/` | `/tags/slovo-deputatu/` |
+| `/tags/форум/` | `/tags/forum/` |
+| `/tags/фото-4-апреля-2005-года/` | `/tags/foto-4-aprelja-2005-goda/` |
+| `/tags/хроника/` | `/tags/hronika/` |
+| `/tags/юбилеи/` | `/tags/jubilei/` |
+| `/tags/юбилей-2005/` | `/tags/jubilej-2005/` |
+| `/tags/юбилей-2010/` | `/tags/jubilej-2010/` |
+| `/tags/юбилей-2015/` | `/tags/jubilej-2015/` |
+| `/tags/юбилейное-заседание-2005/` | `/tags/jubilejnoe-zasedanie-2005/` |
+| `/tags/юбилейное-заседание-2010/` | `/tags/jubilejnoe-zasedanie-2010/` |
+
+Не менялись: `/tags/1990-1993/`, `/tags/2005/`, `/tags/2006/`, `/tags/2010/`,
+`/tags/2011/`, `/tags/2012/`, `/tags/2015/`, `/tags/2017/` и индекс `/tags/`.

@@ -28,7 +28,8 @@
         "build": "forkgen build --config=site/config.php",
         "serve": "forkgen serve --config=site/config.php",
         "mockups": "forkgen mockups --config=site/config.php",
-        "check": "forkgen mockups --config=site/config.php --check"
+        "check": "forkgen mockups --config=site/config.php --check",
+        "check-paths": "php tools/check-paths.php"
     },
     "config": {
         "sort-packages": true,

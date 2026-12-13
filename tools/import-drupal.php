@@ -11,7 +11,7 @@ declare(strict_types=1);
 //   php tools/import-drupal.php --write             # отчёт + контент в site/content
 //
 // Согласованные решения по контенту:
-//   - даты из базы не переносим: у материалов нет поля date, порядок задаёт rank = nid;
+//   - даты из базы не переносим: у материалов нет поля date, порядок задаёт node_id = nid;
 //   - рубрики — теги, дочернему дописывается родитель («ВДК, Протоколы»);
 //   - дубли терминов разводятся уточнением («Юбилейное заседание 2005/2010»);
 //   - узлы типа page уходят в общий маршрут /info/*, image и forum откладываются;
@@ -318,19 +318,28 @@ function plainText(string $html): string
     return trim($text);
 }
 
-/** Слаг каталога материала: в site/content принята латиница (charter, vdk-protocols). */
-function translit(string $title): string
+/**
+ * Таблица транслита: одна для слагов материалов и значений коллекций. Ключи — строчная
+ * кириллица; вызывающий код сначала приводит значение к нижнему регистру.
+ *
+ * @return array<string, string>
+ */
+function translitMap(): array
 {
-    $map = [
+    return [
         'а' => 'a', 'б' => 'b', 'в' => 'v', 'г' => 'g', 'д' => 'd', 'е' => 'e', 'ё' => 'e',
         'ж' => 'zh', 'з' => 'z', 'и' => 'i', 'й' => 'j', 'к' => 'k', 'л' => 'l', 'м' => 'm',
         'н' => 'n', 'о' => 'o', 'п' => 'p', 'р' => 'r', 'с' => 's', 'т' => 't', 'у' => 'u',
         'ф' => 'f', 'х' => 'h', 'ц' => 'c', 'ч' => 'ch', 'ш' => 'sh', 'щ' => 'shh', 'ъ' => '',
         'ы' => 'y', 'ь' => '', 'э' => 'e', 'ю' => 'ju', 'я' => 'ja',
     ];
+}
 
+/** Слаг каталога материала: в site/content принята латиница (charter, vdk-protocols). */
+function translit(string $title): string
+{
     $slug = mb_strtolower($title, 'UTF-8');
-    $slug = strtr($slug, $map);
+    $slug = strtr($slug, translitMap());
     $slug = preg_replace('/[^a-z0-9]+/u', '-', $slug) ?? '';
     $slug = trim($slug, '-');
 
@@ -1479,7 +1488,7 @@ function reportNext(array $ctx): string
 
     $lines[] = '';
     $lines[] = 'Режим `--write` пишет материалы в `site/content/news/<слаг>/`: `title.md`, `body.md`,';
-    $lines[] = '`teaser.md`, `tags.md`, `rubrics.html`, `rank.md` (rank = nid), страницы — в';
+    $lines[] = '`teaser.md`, `tags.md`, `rubrics.html`, `node_id.md` (node_id = nid), страницы — в';
     $lines[] = '`site/content/info/<слаг>/`: `title.md` и `body.md`. Каталоги, которые уже есть';
     $lines[] = 'в `content/`, не перезаписываются — слаг получает суффикс `-<nid>`; маршруты';
     $lines[] = 'прошлого запуска помнит `site/content/.import.json`, поэтому повтор идемпотентен.';
@@ -1489,7 +1498,7 @@ function reportNext(array $ctx): string
     $lines[] = '';
     $lines[] = 'Что сделано в генераторе под этот контент:';
     $lines[] = '';
-    $lines[] = '1. `site/routes.yaml` — три `sort: date` → `sort: rank` (главная, `/news`, `/tags/*`); новый маршрут:';
+    $lines[] = '1. `site/routes.yaml` — три `sort: date` → `sort: node_id` (главная, `/news`, `/tags/*`); новый маршрут:';
     $lines[] = '';
     $lines[] = '```yaml';
     $lines[] = '  - path: /info/*';
@@ -1500,8 +1509,8 @@ function reportNext(array $ctx): string
     $lines[] = '2. `site/templates/news-item.html`, `site/templates/article/open.html` и макет';
     $lines[] = '   `site/mockups/article.html` — без `<time>`: даты публикации в базе нет,';
     $lines[] = '   в шапке материала остаются рубрика и «Материал из архива».';
-    $lines[] = '3. В готовых материалах-примерах `site/content/news/*` — `rank.md` = 0:';
-    $lines[] = '   сортировка по rank требует поля у каждой записи, примеры уходят в конец ленты.';
+    $lines[] = '3. В готовых материалах-примерах `site/content/news/*` — `node_id.md` = 0:';
+    $lines[] = '   сортировка по node_id требует поля у каждой записи, примеры уходят в конец ленты.';
     $lines[] = '';
 
     return implode("\n", $lines);
@@ -1629,11 +1638,12 @@ function nodeTags(array $dump, array $terms): array
     return $tags;
 }
 
-/** Slug значения коллекции: правило 26.3 — нижний регистр, не-буквы в дефисы. */
+/** Slug значения коллекции: правило 26.3 — нижний регистр, транслит, не-латиница в дефисы. */
 function tagSlug(string $value): string
 {
     $slug = mb_strtolower(trim($value), 'UTF-8');
-    $slug = preg_replace('/[^\p{L}\p{Nd}]+/u', '-', $slug) ?? '';
+    $slug = strtr($slug, translitMap());
+    $slug = preg_replace('/[^a-z0-9]+/u', '-', $slug) ?? '';
 
     return trim($slug, '-');
 }
@@ -2193,7 +2203,8 @@ function writeContent(array $ctx): array
         $values = $tags[$nid] ?? [];
 
         writeField($dir, 'teaser.md', teaser($node, $body) . "\n");
-        writeField($dir, 'rank.md', $nid . "\n");
+        writeField($dir, 'node_id.md', $nid . "\n");
+        removeField($dir, 'rank.md');
         writeField($dir, 'tags.md', implode(', ', $values) . "\n");
         writeField($dir, 'rubrics.html', rubricsHtml($values) . "\n");
 
@@ -2216,6 +2227,18 @@ function writeField(string $dir, string $name, string $content): void
     if (file_put_contents($dir . '/' . $name, $content) === false) {
         fwrite(STDERR, "Не удалось записать {$dir}/{$name}\n");
         exit(1);
+    }
+}
+
+/**
+ * Убирает поле прошлой версии импортёра. rank.md хранил nid до перехода на node_id.md.
+ */
+function removeField(string $dir, string $name): void
+{
+    $file = $dir . '/' . $name;
+
+    if (is_file($file)) {
+        unlink($file);
     }
 }
 

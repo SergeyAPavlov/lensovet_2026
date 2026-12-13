@@ -1,0 +1,778 @@
+{
+    "nodes": {
+        "/node/1": {
+            "title": "Работа сайта восстановлена",
+            "target": "/info/rabota-sajta-vosstanovlena/",
+            "target_title": "Работа сайта восстановлена"
+        },
+        "/node/2": {
+            "title": "ПРОТОКОЛЫ № 1,2,3,4 заседания Временного депутатского комитета",
+            "target": "/news/protokoly-1-2-3-4-zasedanija-vremennogo-deputatskogo/",
+            "target_title": "ПРОТОКОЛЫ № 1,2,3,4 заседания Временного депутатского комитета"
+        },
+        "/node/3": {
+            "title": "ПЛАН  РАБОТЫ ВДК на 2005 год",
+            "target": "/news/plan-raboty-vdk-na-2005-god/",
+            "target_title": "ПЛАН РАБОТЫ ВДК на 2005 год"
+        },
+        "/node/4": {
+            "title": "Новости, протокол N9",
+            "target": "/news/novosti-protokol-n9/",
+            "target_title": "Новости, протокол N9"
+        },
+        "/node/5": {
+            "title": "Положение о ВДК",
+            "target": "/news/polozhenie-o-vdk/",
+            "target_title": "Положение о ВДК"
+        },
+        "/node/6": {
+            "title": "Проект Положения о Фонде",
+            "target": "/news/proekt-polozhenija-o-fonde/",
+            "target_title": "Проект Положения о Фонде"
+        },
+        "/node/7": {
+            "title": "Владимир Косарев, \"Записки депутата\"",
+            "target": "/news/vladimir-kosarev-zapiski-deputata/",
+            "target_title": "Владимир Косарев, \"Записки депутата\""
+        },
+        "/node/8": {
+            "title": "15-летие петербургской демократической революции",
+            "target": "/news/m-15-letie-peterburgskoj-demokraticheskoj-revoljucii/",
+            "target_title": "15-летие петербургской демократической революции"
+        },
+        "/node/9": {
+            "title": "Как начинался петербургский парламентаризм",
+            "target": "/news/kak-nachinalsja-peterburgskij-parlamentarizm/",
+            "target_title": "Как начинался петербургский парламентаризм"
+        },
+        "/node/10": {
+            "title": "Решение Юбилейного заседания",
+            "target": "/news/reshenie-jubilejnogo-zasedanija/",
+            "target_title": "Решение Юбилейного заседания"
+        },
+        "/node/11": {
+            "title": "Празднование юбилея",
+            "target": "/news/prazdnovanie-jubileja/",
+            "target_title": "Празднование юбилея"
+        },
+        "/node/12": {
+            "title": "Двадцать вторая сессия",
+            "target": "/news/dvadcat-vtoraja-sessija/",
+            "target_title": "Двадцать вторая сессия"
+        },
+        "/node/13": {
+            "title": "Материалы к Юбилейному заседанию",
+            "target": "/news/materialy-k-jubilejnomu-zasedaniju/",
+            "target_title": "Материалы к Юбилейному заседанию"
+        },
+        "/node/14": {
+            "title": "Обращение Оргкомитета \"15 лет парламентаризма в Санкт-Петербурге\"",
+            "target": "/news/obrashhenie-orgkomiteta-15-let-parlamentarizma-v-sankt/",
+            "target_title": "Обращение Оргкомитета \"15 лет парламентаризма в Санкт-Петербурге\""
+        },
+        "/node/15": {
+            "title": "Вышла в свет книга: «Автобиография Петербургского горсовета»",
+            "target": "/news/vyshla-v-svet-kniga-avtobiografija-peterburgskogo-gorsoveta/",
+            "target_title": "Вышла в свет книга: «Автобиография Петербургского горсовета»"
+        },
+        "/node/16": {
+            "title": "Подписано распоряжение о праздновании юбилея",
+            "target": "/news/podpisano-rasporjazhenie-o-prazdnovanii-jubileja/",
+            "target_title": "Подписано распоряжение о праздновании юбилея"
+        },
+        "/node/17": {
+            "title": "Памятная медаль «В ознаменование 15-летия парламентаризма в СПб»",
+            "target": "/news/pamjatnaja-medal-v-oznamenovanie-15-letija-parlamentarizma/",
+            "target_title": "Памятная медаль «В ознаменование 15-летия парламентаризма в СПб»"
+        },
+        "/node/18": {
+            "title": "Обращение к петебургским бизнесменам",
+            "target": "/news/obrashhenie-k-peteburgskim-biznesmenam/",
+            "target_title": "Обращение к петебургским бизнесменам"
+        },
+        "/node/19": {
+            "title": "Страница Г.И. Трубникова",
+            "target": "/news/stranica-g-i-trubnikova/",
+            "target_title": "Страница Г.И. Трубникова"
+        },
+        "/node/20": {
+            "title": "Протоколы: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13.",
+            "target": "/news/protokoly-1-2-3-4-5-6-7-8-9-10-11-12-12-13/",
+            "target_title": "Протоколы: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13."
+        },
+        "/node/21": {
+            "title": "О праздновании 15-летней годовщины Ленсовета",
+            "target": "/news/o-prazdnovanii-15-letnej-godovshhiny-lensoveta/",
+            "target_title": "О праздновании 15-летней годовщины Ленсовета"
+        },
+        "/node/22": {
+            "title": "Регламент оргкомитета",
+            "target": "/news/reglament-orgkomiteta/",
+            "target_title": "Регламент оргкомитета"
+        },
+        "/node/23": {
+            "title": "Вниманию выступавших!",
+            "target": "/news/vnimaniju-vystupavshih/",
+            "target_title": "Вниманию выступавших!"
+        },
+        "/node/24": {
+            "title": "Фотографии с юбилейного заседания -  Павел Цыпленков",
+            "target": "/gallery/pavel-cyplenkov/",
+            "target_title": "Фотографии с юбилейного заседания - Павел Цыпленков"
+        },
+        "/node/25": {
+            "title": "Фотографии с юбилейного заседания - Сергей Рябов",
+            "target": "/gallery/sergej-ryabov/",
+            "target_title": "Фотографии с юбилейного заседания - Сергей Рябов"
+        },
+        "/node/26": {
+            "title": "Фотографии с юбилейного заседания - Сергей Павлов",
+            "target": "/gallery/sergej-pavlov/",
+            "target_title": "Фотографии с юбилейного заседания - Сергей Павлов"
+        },
+        "/node/27": {
+            "title": "Могила М.И.Пирогова на Волковом кладбище",
+            "target": "/news/godovshhina-smerti-mihaila-ivanovicha-pirogova/",
+            "target_title": "Годовщина смерти Михаила Ивановича Пирогова"
+        },
+        "/node/28": {
+            "title": "Годовщина смерти Михаила Ивановича Пирогова",
+            "target": "/news/godovshhina-smerti-mihaila-ivanovicha-pirogova/",
+            "target_title": "Годовщина смерти Михаила Ивановича Пирогова"
+        },
+        "/node/29": {
+            "title": "Проект Устава Санкт-Петербурга",
+            "target": "/news/proekt-ustava-sankt-peterburga/",
+            "target_title": "Проект Устава Санкт-Петербурга"
+        },
+        "/node/30": {
+            "title": "ПРОТОКОЛ № 6 заседания ВДК  (в режиме рабочего совещания)",
+            "target": "/news/protokol-6-zasedanija-vdk-v-rezhime-rabochego-soveshhanija/",
+            "target_title": "ПРОТОКОЛ № 6 заседания ВДК (в режиме рабочего совещания)"
+        },
+        "/node/31": {
+            "title": "Протокол № 8 заседания ВДК от 01.11.2005 г.",
+            "target": "/news/protokol-8-zasedanija-vdk-ot-01-11-2005-g/",
+            "target_title": "Протокол № 8 заседания ВДК от 01.11.2005 г."
+        },
+        "/node/32": {
+            "title": "Решение по организации проведения мониторинга",
+            "target": "/news/reshenie-po-organizacii-provedenija-monitoringa/",
+            "target_title": "Решение по организации проведения мониторинга"
+        },
+        "/node/33": {
+            "title": "АВВАКУМОВ Михаил Николаевич. Округ № 114  (Кировский район)",
+            "target": "/bio/avvakumov-mihail-nikolaevich-okrug-114-kirovskij-rajon/",
+            "target_title": "АВВАКУМОВ Михаил Николаевич. Округ № 114 (Кировский район)"
+        },
+        "/node/34": {
+            "title": "ВДОВИН Юрий Иннокентьевич. Округ  № 312 (Петроградский район)",
+            "target": "/bio/vdovin-jurij-innokentevich-okrug-312-petrogradskij-rajon/",
+            "target_title": "ВДОВИН Юрий Иннокентьевич. Округ № 312 (Петроградский район)"
+        },
+        "/node/35": {
+            "title": "ТРУБНИКОВ Георгий Иванович . Округ № 150 (Колпинский район)",
+            "target": "/bio/trubnikov-georgij-ivanovich-okrug-150-kolpinskij-rajon/",
+            "target_title": "ТРУБНИКОВ Георгий Иванович. Округ № 150 (Колпинский район)"
+        },
+        "/node/36": {
+            "title": "Ленсовет XXI созыва - Санкт-Петербургский городской Совет",
+            "target": "/info/lensovet-xxi-sozyva-sankt-peterburgskij-gorodskoj-sovet/",
+            "target_title": "Ленсовет XXI созыва - Санкт-Петербургский городской Совет"
+        },
+        "/node/37": {
+            "title": "Хроника последнего Ленсовета",
+            "target": "/news/hronika-poslednego-lensoveta/",
+            "target_title": "Хроника последнего Ленсовета"
+        },
+        "/node/38": {
+            "title": "Об органах государственной власти и управления СПб",
+            "target": "/news/ob-organah-gosudarstvennoj-vlasti-i-upravlenija-spb/",
+            "target_title": "Об органах государственной власти и управления СПб"
+        },
+        "/node/39": {
+            "title": "О выборах в Городское собрание Санкт-Петербурга",
+            "target": "/news/o-vyborah-v-gorodskoe-sobranie-sankt-peterburga/",
+            "target_title": "О выборах в Городское собрание Санкт-Петербурга"
+        },
+        "/node/40": {
+            "title": "Очередное Ежегодное собрание - 6 апреля!",
+            "target": "/news/ocherednoe-ezhegodnoe-sobranie-6-aprelja/",
+            "target_title": "Очередное Ежегодное собрание - 6 апреля!"
+        },
+        "/node/41": {
+            "title": "О повестке дня 6 апреля",
+            "target": "/news/ocherednoe-ezhegodnoe-sobranie-6-aprelja/",
+            "target_title": "Очередное Ежегодное собрание - 6 апреля!"
+        },
+        "/node/42": {
+            "title": "АГЕЕВА Лариса Ивановна. Округ № 169 (Красногвардейский район)",
+            "target": "/bio/ageeva-larisa-ivanovna-okrug-169-krasnogvardejskij-rajon/",
+            "target_title": "АГЕЕВА Лариса Ивановна. Округ № 169 (Красногвардейский район)"
+        },
+        "/node/43": {
+            "title": "АДУШЕВ Владимир Иванович. Округ № 289 (Невский район)",
+            "target": "/bio/adushev-vladimir-ivanovich-okrug-289-nevskij-rajon/",
+            "target_title": "АДУШЕВ Владимир Иванович. Округ № 289 (Невский район)"
+        },
+        "/node/44": {
+            "title": "АКСАКОВ Валерий Иванович. Округ № 381 (Фрунзенский район)",
+            "target": "/bio/aksakov-valerij-ivanovich-okrug-381-frunzenskij-rajon/",
+            "target_title": "АКСАКОВ Валерий Иванович. Округ № 381 (Фрунзенский район)"
+        },
+        "/node/45": {
+            "title": "АЛЕКСАНДРОВ Алексей Иванович. Округ № 388 (Фрунзенский район)",
+            "target": "/bio/aleksandrov-aleksej-ivanovich-okrug-388-frunzenskij-rajon/",
+            "target_title": "АЛЕКСАНДРОВ Алексей Иванович. Округ № 388 (Фрунзенский район)"
+        },
+        "/node/46": {
+            "title": "О проекте",
+            "target": "/info/o-proekte/",
+            "target_title": "О проекте"
+        },
+        "/node/48": {
+            "title": "Анализ  партийных программ и деятельности партий",
+            "target": "/news/analiz-partijnyh-programm-i-dejatelnosti-partij/",
+            "target_title": "Анализ партийных программ и деятельности партий"
+        },
+        "/node/49": {
+            "title": "Беляков Владимир Геннадьевич. Округ № 146 (Колпинский район)",
+            "target": "/news/beljakov-vladimir-gennadevich-okrug-146-kolpinskij-rajon/",
+            "target_title": "Беляков Владимир Геннадьевич. Округ № 146 (Колпинский район)"
+        },
+        "/node/50": {
+            "title": "О встрече депутатов 6.04.2006",
+            "target": "/news/o-vstreche-deputatov-6-04-2006/",
+            "target_title": "О встрече депутатов 6.04.2006"
+        },
+        "/node/51": {
+            "title": "Александр Сазанов. Сообщение о встрече 6 апреля 2006 года",
+            "target": "/news/aleksandr-sazanov-soobshhenie-o-vstreche-6-aprelja-2006-goda/",
+            "target_title": "Александр Сазанов. Сообщение о встрече 6 апреля 2006 года"
+        },
+        "/node/52": {
+            "title": "Александров Виктор Дмитриевич. Округ № 378 (Фрунзенский район)",
+            "target": "/news/aleksandrov-viktor-dmitrievich-okrug-378-frunzenskij-rajon/",
+            "target_title": "Александров Виктор Дмитриевич. Округ № 378 (Фрунзенский район)"
+        },
+        "/node/53": {
+            "title": "Алексеев Геннадий Александрович. Округ № 187 (Красносельский район)",
+            "target": "/news/alekseev-gennadij-aleksandrovich-okrug-187-krasnoselskij/",
+            "target_title": "Алексеев Геннадий Александрович. Округ № 187 (Красносельский район)"
+        },
+        "/node/54": {
+            "title": "Алексеев Олег Васильевич. Округ № 308 (Петроградский район)",
+            "target": "/news/alekseev-oleg-vasilevich-okrug-308-petrogradskij-rajon/",
+            "target_title": "Алексеев Олег Васильевич. Округ № 308 (Петроградский район)"
+        },
+        "/node/55": {
+            "title": "Амосов Михаил Иванович. Округ  № 6 (Василеостровский район)",
+            "target": "/news/amosov-mihail-ivanovich-okrug-6-vasileostrovskij-rajon/",
+            "target_title": "Амосов Михаил Иванович. Округ № 6 (Василеостровский район)"
+        },
+        "/node/56": {
+            "title": "АНДРЕЕВ Валерий Викторович. Округ  № 152 (Красногвардейский район)",
+            "target": "/news/andreev-valerij-viktorovich-okrug-152-krasnogvardejskij/",
+            "target_title": "АНДРЕЕВ Валерий Викторович. Округ № 152 (Красногвардейский район)"
+        },
+        "/node/57": {
+            "title": "24 декабря 2006 года  умер Александр Васильевич Серяков",
+            "target": "/obituaries/m-24-dekabrja-2006-goda-umer-aleksandr-vasilevich-serjakov/",
+            "target_title": "24 декабря 2006 года умер Александр Васильевич Серяков"
+        },
+        "/node/58": {
+            "title": "Умер  Юрий Гладков",
+            "target": "/obituaries/umer-jurij-gladkov/",
+            "target_title": "Умер Юрий Гладков"
+        },
+        "/node/59": {
+            "title": "Как вкус у смерти безупречен…",
+            "target": "/obituaries/kak-vkus-u-smerti-bezuprechen/",
+            "target_title": "Как вкус у смерти безупречен…"
+        },
+        "/node/60": {
+            "title": "Похороны  Юрия Гладкова",
+            "target": "/obituaries/pohorony-jurija-gladkova/",
+            "target_title": "Похороны Юрия Гладкова"
+        },
+        "/node/61": {
+            "title": "Книга Ю.И.Вдовина \"Элиты секонд-хэнд, или маргинализация демократии\"",
+            "target": "/news/kniga-ju-i-vdovina-elity-sekond-hend-ili-marginalizacija/",
+            "target_title": "Книга Ю.И.Вдовина \"Элиты секонд-хэнд, или маргинализация демократии\""
+        },
+        "/node/92": {
+            "title": "ЩЕРБАКОВ Владислав Григорьевич",
+            "target": "/news/shherbakov-vladislav-grigorevich/",
+            "target_title": "ЩЕРБАКОВ Владислав Григорьевич"
+        },
+        "/node/94": {
+            "title": "Щербаков",
+            "target": "/obituaries/skonchalsja-vladislav-grigorevich-shherbakov/",
+            "target_title": "Скончался Владислав Григорьевич Щербаков"
+        },
+        "/node/95": {
+            "title": "Скончался Владислав Григорьевич Щербаков",
+            "target": "/obituaries/skonchalsja-vladislav-grigorevich-shherbakov/",
+            "target_title": "Скончался Владислав Григорьевич Щербаков"
+        },
+        "/node/96": {
+            "title": "Юбилейное заседание депутатов Ленсовета XXI созыва 5 апреля 2010 года",
+            "target": "/news/jubilejnoe-zasedanie-deputatov-lensoveta-xxi-sozyva-5/",
+            "target_title": "Юбилейное заседание депутатов Ленсовета XXI созыва 5 апреля 2010 года"
+        },
+        "/node/97": {
+            "title": "Депутаты Ленсовета соберутся в Мариинском на парламентский юбилей",
+            "target": "/news/deputaty-lensoveta-soberutsja-v-mariinskom-na-parlamentskij/",
+            "target_title": "Депутаты Ленсовета соберутся в Мариинском на парламентский юбилей"
+        },
+        "/node/98": {
+            "title": "Пресс-релиз о юбилейном заседании Ленсовета",
+            "target": "/news/press-reliz-o-jubilejnom-zasedanii-lensoveta/",
+            "target_title": "Пресс-релиз о юбилейном заседании Ленсовета"
+        },
+        "/node/99": {
+            "title": "Почему Марина Салье молчала о Путине 10 лет?",
+            "target": "/news/pochemu-marina-sale-molchala-o-putine-10-let/",
+            "target_title": "Почему Марина Салье молчала о Путине 10 лет?"
+        },
+        "/node/100": {
+            "title": "Новые ресурсы по Ленсовету",
+            "target": "/news/novye-resursy-po-lensovetu/",
+            "target_title": "Новые ресурсы по Ленсовету"
+        },
+        "/node/101": {
+            "title": "Ненаучная фантастика. Борис ВИШНЕВСКИЙ",
+            "target": "/news/nenauchnaja-fantastika-boris-vishnevskij/",
+            "target_title": "Ненаучная фантастика. Борис ВИШНЕВСКИЙ"
+        },
+        "/node/102": {
+            "title": "Скончался Николай Николаевич Журавский",
+            "target": "/obituaries/skonchalsja-nikolaj-nikolaevich-zhuravskij/",
+            "target_title": "Скончался Николай Николаевич Журавский"
+        },
+        "/node/103": {
+            "title": "Книга Георгия Трубникова - \"Мой сад - гражданское общество\"",
+            "target": "/news/kniga-georgija-trubnikova-moj-sad-grazhdanskoe-obshhestvo/",
+            "target_title": "Книга Георгия Трубникова - \"Мой сад - гражданское общество\""
+        },
+        "/node/104": {
+            "title": "ЖУРАВСКИЙ Николай Николаевич . Округ  № 291 (Октябрьский район)",
+            "target": "/news/zhuravskij-nikolaj-nikolaevich-okrug-291-oktjabrskij-rajon/",
+            "target_title": "ЖУРАВСКИЙ Николай Николаевич . Округ № 291 (Октябрьский район)"
+        },
+        "/node/105": {
+            "title": "Резолюция юбилейного собрания 5 апреля 2010 года",
+            "target": "/news/rezoljucija-jubilejnogo-sobranija-5-aprelja-2010-goda/",
+            "target_title": "Резолюция юбилейного собрания 5 апреля 2010 года"
+        },
+        "/node/106": {
+            "title": "5 апреля 2010 года в Мариинском дворце прошло юбилейное заседание",
+            "target": "/news/m-5-aprelja-2010-goda-v-mariinskom-dvorce-proshlo/",
+            "target_title": "5 апреля 2010 года в Мариинском дворце прошло юбилейное заседание"
+        },
+        "/node/107": {
+            "title": "Ленсовету стыдно за некоторых \"своих\"",
+            "target": "/news/lensovetu-stydno-za-nekotoryh-svoih/",
+            "target_title": "Ленсовету стыдно за некоторых \"своих\""
+        },
+        "/node/108": {
+            "title": "Список депутатов Петросовета, умерших в 1990-2010 гг.",
+            "target": "/obituaries/spisok-deputatov-petrosoveta-umershih-v-1990-2010-gg/",
+            "target_title": "Список депутатов Петросовета, умерших в 1990-2010 гг."
+        },
+        "/node/109": {
+            "title": "Первые и последние (Борис Вишневский)",
+            "target": "/news/pervye-i-poslednie-boris-vishnevskij/",
+            "target_title": "Первые и последние (Борис Вишневский)"
+        },
+        "/node/110": {
+            "title": "«ОНИ БЫЛИ ДВАДЦАТЬ ПЕРВЫМИ» - А.Сазанов",
+            "target": "/news/oni-byli-dvadcat-pervymi-a-sazanov/",
+            "target_title": "«ОНИ БЫЛИ ДВАДЦАТЬ ПЕРВЫМИ» - А.Сазанов"
+        },
+        "/node/111": {
+            "title": "Доклад А.Н.Беляева на юбилейном заседании 5.04.2010",
+            "target": "/news/doklad-a-n-beljaeva-na-jubilejnom-zasedanii-5-04-2010/",
+            "target_title": "Доклад А.Н.Беляева на юбилейном заседании 5.04.2010"
+        },
+        "/node/112": {
+            "title": "Тезисы выступления Г.С.Васюточкина на юбилейном заседании 5.04.2010",
+            "target": "/news/tezisy-vystuplenija-g-s-vasjutochkina-na-jubilejnom/",
+            "target_title": "Тезисы выступления Г.С.Васюточкина на юбилейном заседании 5.04.2010"
+        },
+        "/node/113": {
+            "title": "С.Н.Егоров - доклад на юбилейном заседании",
+            "target": "/news/s-n-egorov-doklad-na-jubilejnom-zasedanii/",
+            "target_title": "С.Н.Егоров - доклад на юбилейном заседании"
+        },
+        "/node/114": {
+            "title": "Тезивы выступления В.Г.Белякова на юбилейном заседании 5.04.2010",
+            "target": "/news/tezivy-vystuplenija-v-g-beljakova-na-jubilejnom-zasedanii-5/",
+            "target_title": "Тезивы выступления В.Г.Белякова на юбилейном заседании 5.04.2010"
+        },
+        "/node/115": {
+            "title": "Тезисы выступления А.Ю.Сунгурова",
+            "target": "/news/tezisy-vystuplenija-a-ju-sungurova/",
+            "target_title": "Тезисы выступления А.Ю.Сунгурова"
+        },
+        "/node/116": {
+            "title": "Объявление",
+            "target": "/news/objavlenie/",
+            "target_title": "Объявление"
+        },
+        "/node/117": {
+            "title": "Скончался Александр Кирьянович Егоров",
+            "target": "/obituaries/skonchalsja-aleksandr-kirjanovich-egorov/",
+            "target_title": "Скончался Александр Кирьянович Егоров"
+        },
+        "/node/118": {
+            "title": "Егоров Александр Кирьянович",
+            "target": "/bio/egorov-aleksandr-kirjanovich/",
+            "target_title": "ЕГОРОВ Александр Кирьянович. Округ № 369 (Фрунзенский район)"
+        },
+        "/node/119": {
+            "title": "Егоров А.К.",
+            "target": "/obituaries/skonchalsja-aleksandr-kirjanovich-egorov/",
+            "target_title": "Скончался Александр Кирьянович Егоров"
+        },
+        "/node/120": {
+            "title": "Умерла Нина Ивановна Пальмова",
+            "target": "/obituaries/umerla-nina-ivanovna-palmova/",
+            "target_title": "Умерла Нина Ивановна Пальмова"
+        },
+        "/node/121": {
+            "title": "Умерла Марина Евгеньевна Салье",
+            "target": "/obituaries/umerla-marina-evgenevna-sale/",
+            "target_title": "Умерла Марина Евгеньевна Салье"
+        },
+        "/node/122": {
+            "title": "Скончался Евгений Александрович Сафронов",
+            "target": "/obituaries/skonchalsja-evgenij-aleksandrovich-safronov/",
+            "target_title": "Скончался Евгений Александрович Сафронов"
+        },
+        "/node/123": {
+            "title": "Умер Юрий Джанович Деревянко.",
+            "target": "/obituaries/umer-jurij-dzhanovich-derevjanko/",
+            "target_title": "Умер Юрий Джанович Деревянко."
+        },
+        "/node/124": {
+            "title": "Встреча депутатов Ленсовета  состоится 10 апреля 2015 года",
+            "target": "/news/vstrecha-deputatov-lensoveta-sostoitsja-10-aprelja-2015-goda/",
+            "target_title": "Встреча депутатов Ленсовета состоится 10 апреля 2015 года"
+        },
+        "/node/125": {
+            "title": "Депутат Ленсовета, журналист Николай Андрущенко скончался в больнице",
+            "target": "/obituaries/deputat-lensoveta-zhurnalist-nikolaj-andrushhenko/",
+            "target_title": "Депутат Ленсовета, журналист Николай Андрущенко скончался в больнице"
+        },
+        "/node/126": {
+            "title": "Ушел из жизни Валентин Майоров",
+            "target": "/obituaries/ushel-iz-zhizni-valentin-majorov/",
+            "target_title": "Ушел из жизни Валентин Майоров"
+        },
+        "/node/127": {
+            "title": "30 марта из жизни ушел Халим Тагирович Бичурин",
+            "target": "/obituaries/m-30-marta-iz-zhizni-ushel-halim-tagirovich-bichurin/",
+            "target_title": "30 марта из жизни ушел Халим Тагирович Бичурин"
+        }
+    },
+    "terms": {
+        "/taxonomy/term/1": {
+            "title": "ВДК",
+            "target": "/tags/vdk/",
+            "target_title": "ВДК"
+        },
+        "/taxonomy/term/2": {
+            "title": "Юбилей 2005",
+            "target": "/tags/jubilej-2005/",
+            "target_title": "Юбилей 2005"
+        },
+        "/taxonomy/term/3": {
+            "title": "Протоколы оргкомитета",
+            "target": "/tags/protokoly-orgkomiteta/",
+            "target_title": "Протоколы оргкомитета"
+        },
+        "/taxonomy/term/4": {
+            "title": "Юбилейное заседание",
+            "target": "/tags/jubilejnoe-zasedanie-2005/",
+            "target_title": "Юбилейное заседание 2005"
+        },
+        "/taxonomy/term/5": {
+            "title": "Новости",
+            "target": "/tags/novosti/",
+            "target_title": "Новости"
+        },
+        "/taxonomy/term/6": {
+            "title": "Публикации",
+            "target": "/tags/publikacii/",
+            "target_title": "Публикации"
+        },
+        "/taxonomy/term/7": {
+            "title": "Слово депутату",
+            "target": "/tags/slovo-deputatu/",
+            "target_title": "Слово депутату"
+        },
+        "/taxonomy/term/8": {
+            "title": "Фото 4 апреля 2005 года",
+            "target": "/gallery/",
+            "target_title": "Фото 4 апреля 2005 года"
+        },
+        "/taxonomy/term/9": {
+            "title": "1990-1993",
+            "target": "/tags/1990-1993/",
+            "target_title": "1990-1993"
+        },
+        "/taxonomy/term/10": {
+            "title": "Встречи и юбилеи",
+            "target": "/tags/vstrechi-i-jubilei/",
+            "target_title": "Встречи и юбилеи"
+        },
+        "/taxonomy/term/13": {
+            "title": "Хроника",
+            "target": "/tags/hronika/",
+            "target_title": "Хроника"
+        },
+        "/taxonomy/term/14": {
+            "title": "Решения",
+            "target": "/tags/reshenija/",
+            "target_title": "Решения"
+        },
+        "/taxonomy/term/15": {
+            "title": "Публикации",
+            "target": "/tags/publikacii-1990-1993/",
+            "target_title": "Публикации 1990-1993"
+        },
+        "/taxonomy/term/17": {
+            "title": "Протоколы",
+            "target": "/tags/protokoly/",
+            "target_title": "Протоколы"
+        },
+        "/taxonomy/term/18": {
+            "title": "Аввакумов М.Н.",
+            "target": "/bio/avvakumov-mihail-nikolaevich-okrug-114-kirovskij-rajon/",
+            "target_title": "АВВАКУМОВ Михаил Николаевич. Округ № 114 (Кировский район)"
+        },
+        "/taxonomy/term/19": {
+            "title": "Биографии",
+            "target": "/bio/",
+            "target_title": "Биографии депутатов Ленсовета"
+        },
+        "/taxonomy/term/20": {
+            "title": "Статьи",
+            "target": "/news/",
+            "target_title": "Новости"
+        },
+        "/taxonomy/term/21": {
+            "title": "Документы",
+            "target": "/tags/dokumenty/",
+            "target_title": "Документы"
+        },
+        "/taxonomy/term/22": {
+            "title": "Проекты",
+            "target": "/tags/proekty/",
+            "target_title": "Проекты"
+        },
+        "/taxonomy/term/23": {
+            "title": "Вдовин Ю.И.",
+            "target": "/bio/vdovin-jurij-innokentevich-okrug-312-petrogradskij-rajon/",
+            "target_title": "ВДОВИН Юрий Иннокентьевич. Округ № 312 (Петроградский район)"
+        },
+        "/taxonomy/term/24": {
+            "title": "Трубников Г.И.",
+            "target": "/bio/trubnikov-georgij-ivanovich-okrug-150-kolpinskij-rajon/",
+            "target_title": "ТРУБНИКОВ Георгий Иванович. Округ № 150 (Колпинский район)"
+        },
+        "/taxonomy/term/25": {
+            "title": "Дискуссия",
+            "target": "/news/",
+            "target_title": "Новости"
+        },
+        "/taxonomy/term/26": {
+            "title": "в 2006",
+            "target": "/tags/v-2006/",
+            "target_title": "в 2006"
+        },
+        "/taxonomy/term/27": {
+            "title": "Объявления",
+            "target": "/tags/objavlenija/",
+            "target_title": "Объявления"
+        },
+        "/taxonomy/term/28": {
+            "title": "Индекс",
+            "target": "/bio/",
+            "target_title": "Биографии депутатов Ленсовета"
+        },
+        "/taxonomy/term/29": {
+            "title": "А",
+            "target": "/bio/letters/a/",
+            "target_title": "Буква «А»"
+        },
+        "/taxonomy/term/30": {
+            "title": "Агеева Л.И.",
+            "target": "/bio/ageeva-larisa-ivanovna-okrug-169-krasnogvardejskij-rajon/",
+            "target_title": "АГЕЕВА Лариса Ивановна. Округ № 169 (Красногвардейский район)"
+        },
+        "/taxonomy/term/31": {
+            "title": "Адушев В.И.",
+            "target": "/bio/adushev-vladimir-ivanovich-okrug-289-nevskij-rajon/",
+            "target_title": "АДУШЕВ Владимир Иванович. Округ № 289 (Невский район)"
+        },
+        "/taxonomy/term/32": {
+            "title": "Аксаков В.И.",
+            "target": "/bio/aksakov-valerij-ivanovich-okrug-381-frunzenskij-rajon/",
+            "target_title": "АКСАКОВ Валерий Иванович. Округ № 381 (Фрунзенский район)"
+        },
+        "/taxonomy/term/33": {
+            "title": "Александров А.И.",
+            "target": "/bio/aleksandrov-aleksej-ivanovich-okrug-388-frunzenskij-rajon/",
+            "target_title": "АЛЕКСАНДРОВ Алексей Иванович. Округ № 388 (Фрунзенский район)"
+        },
+        "/taxonomy/term/34": {
+            "title": "О сайте",
+            "target": "/about/",
+            "target_title": "О совете"
+        },
+        "/taxonomy/term/35": {
+            "title": "Б",
+            "target": "/bio/letters/b/",
+            "target_title": "Буква «Б»"
+        },
+        "/taxonomy/term/36": {
+            "title": "В",
+            "target": "/bio/letters/v/",
+            "target_title": "Буква «В»"
+        },
+        "/taxonomy/term/38": {
+            "title": "Г",
+            "target": "/bio/letters/g/",
+            "target_title": "Буква «Г»"
+        },
+        "/taxonomy/term/39": {
+            "title": "Д",
+            "target": "/bio/letters/d/",
+            "target_title": "Буква «Д»"
+        },
+        "/taxonomy/term/40": {
+            "title": "Е",
+            "target": "/bio/letters/e/",
+            "target_title": "Буква «Е»"
+        },
+        "/taxonomy/term/41": {
+            "title": "Ж",
+            "target": "/bio/letters/zh/",
+            "target_title": "Буква «Ж»"
+        },
+        "/taxonomy/term/43": {
+            "title": "Беляков В.Г.",
+            "target": "/bio/beljakov-vladimir-gennadevich-okrug-146-kolpinskij-rajon/",
+            "target_title": "БЕЛЯКОВ Владимир Геннадьевич. Округ № 146 (Колпинский район)"
+        },
+        "/taxonomy/term/44": {
+            "title": "Александров В.Д.",
+            "target": "/bio/aleksandrov-viktor-dmitrievich-okrug-378-frunzenskij-rajon/",
+            "target_title": "АЛЕКСАНДРОВ Виктор Дмитриевич. Округ № 378 (Фрунзенский район)"
+        },
+        "/taxonomy/term/45": {
+            "title": "Алексеев Г.А.",
+            "target": "/bio/alekseev-gennadij-aleksandrovich-okrug-187-krasnoselskij/",
+            "target_title": "АЛЕКСЕЕВ Геннадий Александрович. Округ № 187 (Красносельский район)"
+        },
+        "/taxonomy/term/46": {
+            "title": "Алексеев О.В.",
+            "target": "/bio/alekseev-oleg-vasilevich-okrug-308-petrogradskij-rajon/",
+            "target_title": "АЛЕКСЕЕВ Олег Васильевич. Округ № 308 (Петроградский район)"
+        },
+        "/taxonomy/term/47": {
+            "title": "Амосов М.И.",
+            "target": "/bio/amosov-mihail-ivanovich-okrug-6-vasileostrovskij-rajon/",
+            "target_title": "АМОСОВ Михаил Иванович. Округ № 6 (Василеостровский район)"
+        },
+        "/taxonomy/term/48": {
+            "title": "Андреев В.В.",
+            "target": "/bio/andreev-valerij-viktorovich-okrug-152-krasnogvardejskij/",
+            "target_title": "АНДРЕЕВ Валерий Викторович. Округ № 152 (Красногвардейский район)"
+        },
+        "/taxonomy/term/49": {
+            "title": "Некрологи",
+            "target": "/tags/nekrologi/",
+            "target_title": "Некрологи"
+        },
+        "/taxonomy/term/50": {
+            "title": "Щербаков В.Г.",
+            "target": "/bio/shherbakov-vladislav-grigorevich-okrug-244-moskovskij-rajon/",
+            "target_title": "ЩЕРБАКОВ Владислав Григорьевич. Округ № 244 (Московский район)"
+        },
+        "/taxonomy/term/51": {
+            "title": "Щ",
+            "target": "/bio/letters/shh/",
+            "target_title": "Буква «Щ»"
+        },
+        "/taxonomy/term/52": {
+            "title": "Юбилей 2010",
+            "target": "/tags/jubilej-2010/",
+            "target_title": "Юбилей 2010"
+        },
+        "/taxonomy/term/53": {
+            "title": "Книги",
+            "target": "/tags/knigi/",
+            "target_title": "Книги"
+        },
+        "/taxonomy/term/54": {
+            "title": "Журавский Н.Н.",
+            "target": "/bio/zhuravskij-nikolaj-nikolaevich-okrug-291-oktjabrskij-rajon/",
+            "target_title": "ЖУРАВСКИЙ Николай Николаевич. Округ № 291 (Октябрьский район)"
+        },
+        "/taxonomy/term/55": {
+            "title": "Юбилейное заседание",
+            "target": "/tags/jubilejnoe-zasedanie-2010/",
+            "target_title": "Юбилейное заседание 2010"
+        },
+        "/taxonomy/term/56": {
+            "title": "Егоров А.К,",
+            "target": "/bio/egorov-aleksandr-kirjanovich/",
+            "target_title": "ЕГОРОВ Александр Кирьянович. Округ № 369 (Фрунзенский район)"
+        },
+        "/taxonomy/term/57": {
+            "title": "Депутаты",
+            "target": "/bio/",
+            "target_title": "Биографии депутатов Ленсовета"
+        },
+        "/taxonomy/term/58": {
+            "title": "Юбилей 2015",
+            "target": "/tags/jubilej-2015/",
+            "target_title": "Юбилей 2015"
+        }
+    },
+    "static": {
+        "/node": {
+            "title": "Главная страница старого сайта",
+            "target": "/",
+            "target_title": "Ленсовет XXI созыва"
+        },
+        "/node/feed": {
+            "title": "Лента новостей старого сайта (RSS)",
+            "target": "/news/",
+            "target_title": "Новости"
+        },
+        "/image": {
+            "title": "Фотогалереи старого сайта",
+            "target": "/gallery/",
+            "target_title": "Фото 4 апреля 2005 года"
+        },
+        "/image/tid/8": {
+            "title": "Фото 4 апреля 2005 года",
+            "target": "/gallery/",
+            "target_title": "Фото 4 апреля 2005 года"
+        },
+        "/image/tid/57": {
+            "title": "Депутаты — фотогалерея",
+            "target": "/bio/",
+            "target_title": "Биографии депутатов Ленсовета"
+        },
+        "/forum": {
+            "title": "Форум старого сайта",
+            "target": "/news/",
+            "target_title": "Новости"
+        }
+    }
+}

@@ -25,7 +25,10 @@
         "sergeyapavlov/php-fork-join": "dev-master"
     },
     "scripts": {
-        "build": "forkgen build --config=site/config.php",
+        "build": [
+            "forkgen build --config=site/config.php",
+            "php tools/build-legacy.php"
+        ],
         "serve": "forkgen serve --config=site/config.php",
         "mockups": "forkgen mockups --config=site/config.php",
         "check": "forkgen mockups --config=site/config.php --check",

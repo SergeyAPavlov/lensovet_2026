@@ -1,0 +1,20 @@
+{{ include "partials/bio-head" }}
+{{ include "site/topbar" }}
+{{ include "site/header" }}
+{{ include "site/layout-open" }}
+{{ include "site/nav" }}
+<main class="content" id="main">
+<nav class="crumbs" aria-label="Вы находитесь здесь">
+  <a href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">Главная</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <a href="{{ page.base }}{{ page.lang_prefix }}bio/{{ page.index }}">Биографии</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <span class="crumbs__current" aria-current="page">{{ page.value|text }}</span>
+</nav>
+
+<header class="term-head">
+  <p class="kicker">Алфавитный указатель</p>
+  <h1 class="term-head__title">Депутаты на букву «{{ page.value|text }}»</h1>
+  <p class="term-head__note">Биографий: {{ dir.count }}</p>
+</header>
+{{ include "partials/bio-alphabet" }}

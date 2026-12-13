@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Разовая утилита: биографии депутатов из materials/2006 Ленсовет/Тексты/*.doc
- * в страницы site/content/info/<слаг>/ (title.md + body.md).
+ * Разовое: биографии депутатов из materials/2006 Ленсовет/Тексты/*.doc
+ * в страницы site/content/bio/<слаг>/ (title.md + body.md).
  *
  * Документы старые (.doc), поэтому текст сначала извлекается LibreOffice в
  * var/biography-txt/*.txt, а затем разбирается шапка «Округ — район — ФИО».
@@ -15,7 +15,7 @@ declare(strict_types=1);
  *
  * Параметры:
  *   --source=...   каталог с .doc (по умолчанию materials/2006 Ленсовет/Тексты)
- *   --out=...      каталог страниц (по умолчанию site/content/info)
+ *   --out=...      каталог страниц (по умолчанию site/content/bio)
  *   --cache=...    каталог извлечённого текста (по умолчанию var/biography-txt)
  *   --report=...   файл отчёта (по умолчанию var/biography-import-report.md)
  *   --csv=...      файл таблицы (по умолчанию var/biography-import-2006.csv)
@@ -32,7 +32,7 @@ function parseOptions(array $argv, string $root): array
     $options = [
         'mode'   => 'report',
         'source' => $root . '/materials/2006 Ленсовет/Тексты',
-        'out'    => $root . '/site/content/info',
+        'out'    => $root . '/site/content/bio',
         'cache'  => $root . '/var/biography-txt',
         'report' => $root . '/var/biography-import-report.md',
         'csv'    => $root . '/var/biography-import-2006.csv',

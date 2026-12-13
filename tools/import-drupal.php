@@ -14,7 +14,8 @@ declare(strict_types=1);
 //   - даты из базы не переносим: у материалов нет поля date, порядок задаёт node_id = nid;
 //   - рубрики — теги, дочернему дописывается родитель («ВДК, Протоколы»);
 //   - дубли терминов разводятся уточнением («Юбилейное заседание 2005/2010»);
-//   - узлы типа page уходят в общий маршрут /info/*, image и forum откладываются;
+//   - узлы типа page уходят в общий маршрут /info/*, восемь биографий (BIO_PAGE_NIDS) —
+//     в /bio/*, image и forum откладываются;
 //   - фотогалереи 24/25/26 отложены вместе с фотографиями: файлы лежат на lensovet.su,
 //     в комплекте их нет, поэтому вместо <img> ставится заглушка <div class="note">.
 
@@ -41,6 +42,10 @@ const VOCABULARIES = [
 // Фотогалереи-альбомы: в них только снимки, а сами файлы лежат на lensovet.su и в комплекте
 // отсутствуют. Перенос отложен целиком — текста в этих узлах нет (раздел 5 отчёта).
 const DEFERRED_GALLERIES = [24, 25, 26];
+
+// Восемь страниц Drupal — биографии депутатов. После выделения раздела /bio/ они живут
+// в site/content/bio, остальные page-узлы (служебные) — в site/content/info.
+const BIO_PAGE_NIDS = [33, 34, 35, 42, 43, 44, 45, 118];
 
 
 $options = parseOptions($argv ?? []);
@@ -812,7 +817,7 @@ function reportTypes(array $ctx): string
 
     $dest = [
         'story' => '`site/content/news/<слаг>/` — материал',
-        'page'  => '`site/content/info/<слаг>/` — общий маршрут `/info/*`',
+        'page'  => '`site/content/bio/<слаг>/` — биография депутата, `site/content/info/<слаг>/` — служебная страница',
         'image' => 'отложено (фотогалереи)',
         'forum' => 'отложено (форума на сайте нет)',
     ];
@@ -1488,10 +1493,11 @@ function reportNext(array $ctx): string
 
     $lines[] = '';
     $lines[] = 'Режим `--write` пишет материалы в `site/content/news/<слаг>/`: `title.md`, `body.md`,';
-    $lines[] = '`teaser.md`, `tags.md`, `rubrics.html`, `node_id.md` (node_id = nid), страницы — в';
-    $lines[] = '`site/content/info/<слаг>/`: `title.md` и `body.md`. Каталоги, которые уже есть';
-    $lines[] = 'в `content/`, не перезаписываются — слаг получает суффикс `-<nid>`; маршруты';
-    $lines[] = 'прошлого запуска помнит `site/content/.import.json`, поэтому повтор идемпотентен.';
+    $lines[] = '`teaser.md`, `tags.md`, `rubrics.html`, `node_id.md` (node_id = nid); биографии — в';
+    $lines[] = '`site/content/bio/<слаг>/`, служебные страницы — в `site/content/info/<слаг>/`:';
+    $lines[] = '`title.md` и `body.md`. Каталоги, которые уже есть в `content/`, не перезаписываются —';
+    $lines[] = 'слаг получает суффикс `-<nid>`; маршруты прошлого запуска помнит';
+    $lines[] = '`site/content/.import.json`, поэтому повтор идемпотентен.';
     $lines[] = 'Ссылки на вложения старого сайта (`/files/…`) переписываются в относительные: файл';
     $lines[] = 'кладётся в каталог записи (`site/content/news/<слаг>/`) и копируется генератором';
     $lines[] = 'в сборку как ассет; сами файлы утилита не скачивает — их переносят отдельно.';
@@ -1533,18 +1539,35 @@ function isImported(array $node): bool
 }
 
 /**
- * Каталог материала: `news/<слаг>` для story, `info/<слаг>` для page. Слаги уникальны
- * внутри маршрута; чужой занятый слаг получает суффикс `-<nid>`. Каталог, записанный
- * прошлым запуском, узнаётся по манифесту `site/content/.import.json` и используется снова.
+ * Раздел контента для узла: `bio` — биография депутата, `info` — служебная страница,
+ * `news` — материал ленты.
+ *
+ * @param array<string, mixed> $node
+ */
+function nodeSection(array $node): string
+{
+    if ((string) $node['type'] !== 'page') {
+        return 'news';
+    }
+
+    return in_array((int) $node['nid'], BIO_PAGE_NIDS, true) ? 'bio' : 'info';
+}
+
+/**
+ * Каталог материала: `news/<слаг>` для story, `bio/<слаг>` для биографии,
+ * `info/<слаг>` для служебной страницы. Слаги уникальны внутри раздела; чужой занятый
+ * слаг получает суффикс `-<nid>`. Каталог, записанный прошлым запуском, узнаётся по
+ * манифесту `site/content/.import.json` и используется снова — вместе со старым слагом.
  *
  * @param  array<int, array<string, mixed>> $nodes
  * @return array<int, array{route: string, slug: string}>
  */
 function importMap(array $nodes): array
 {
-    $own   = array_flip(readManifest()); // route → nid
-    $map   = [];
-    $taken = ['news' => [], 'info' => []];
+    $manifest = readManifest();
+    $own      = array_flip($manifest); // route → nid
+    $map      = [];
+    $taken    = ['news' => [], 'bio' => [], 'info' => []];
 
     foreach (array_keys($taken) as $section) {
         foreach (glob(ROOT . '/site/content/' . $section . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
@@ -1559,9 +1582,21 @@ function importMap(array $nodes): array
             continue;
         }
 
-        $section = (string) $node['type'] === 'page' ? 'info' : 'news';
+        $section = nodeSection($node);
         $base    = translit(squash(plainText((string) $node['title'])));
         $slug    = $base;
+
+        // Повторный запуск сохраняет адрес прошлого прогона. Старый маршрут info/…
+        // у биографии читается как bio/…: каталоги переехали при выделении раздела.
+        $previous = $manifest[$nid] ?? '';
+
+        if ($previous !== '') {
+            [$oldSection, $oldSlug] = explode('/', $previous, 2) + [1 => ''];
+
+            if ($oldSection === $section || ($section === 'bio' && $oldSection === 'info')) {
+                $slug = $oldSlug;
+            }
+        }
 
         if (array_key_exists($slug, $taken[$section]) && $taken[$section][$slug] !== $nid) {
             $slug = $base . '-' . $nid;
@@ -2145,7 +2180,7 @@ function mdRawTable(DOMElement $element, array $ctx): string
  * Готовые каталоги не перезаписываются — их слаги учтены при построении карты.
  *
  * @param  array<string, mixed> $ctx
- * @return array{news: int, pages: int, files: int, notes: int, attachments: int, unlinked: int}
+ * @return array{news: int, bios: int, pages: int, files: int, notes: int, attachments: int, unlinked: int}
  */
 function writeContent(array $ctx): array
 {
@@ -2162,7 +2197,7 @@ function writeContent(array $ctx): array
         }
     }
 
-    $stats = ['news' => 0, 'pages' => 0, 'files' => 0, 'notes' => 0, 'attachments' => 0, 'unlinked' => 0];
+    $stats = ['news' => 0, 'bios' => 0, 'pages' => 0, 'files' => 0, 'notes' => 0, 'attachments' => 0, 'unlinked' => 0];
 
     foreach ($map as $nid => $item) {
         $node    = $nodes[$nid];
@@ -2195,7 +2230,12 @@ function writeContent(array $ctx): array
         }
 
         if (!$isStory) {
-            $stats['pages']++;
+            if (str_starts_with((string) $item['route'], 'bio/')) {
+                $stats['bios']++;
+            } else {
+                $stats['pages']++;
+            }
+
             $stats['files'] += 2;
             continue;
         }
@@ -2307,9 +2347,11 @@ $stats = writeContent($ctx);
 
 echo "\n";
 printf(
-    "Записано: %d %s в `site/content/news/`, %d %s в `site/content/info/`, файлов: %d.\n",
+    "Записано: %d %s в `site/content/news/`, %d %s в `site/content/bio/`, %d %s в `site/content/info/`, файлов: %d.\n",
     $stats['news'],
     plural($stats['news'], ['материал', 'материала', 'материалов']),
+    $stats['bios'],
+    plural($stats['bios'], ['биография', 'биографии', 'биографий']),
     $stats['pages'],
     plural($stats['pages'], ['страница', 'страницы', 'страниц']),
     $stats['files'],

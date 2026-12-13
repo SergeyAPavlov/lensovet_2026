@@ -1,0 +1,19 @@
+{{ include "site/head" }}
+{{ include "site/topbar" }}
+{{ include "site/header" }}
+{{ include "site/layout-open" }}
+{{ include "site/nav" }}
+<main class="content" id="main">
+<nav class="crumbs" aria-label="Вы находитесь здесь">
+  <a href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">Главная</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <a href="{{ page.base }}{{ page.lang_prefix }}bio/{{ page.index }}">Биографии</a>
+  <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  <span class="crumbs__current" aria-current="page">{{ title|text }}</span>
+</nav>
+
+<article class="article article--bio">
+  <header class="article__head">
+    <p class="kicker">Депутат Ленсовета</p>
+    <h1 class="article__title">{{ title|text }}</h1>
+  </header>

@@ -40,3 +40,23 @@
 
 Не менялись: `/tags/1990-1993/`, `/tags/2005/`, `/tags/2006/`, `/tags/2010/`,
 `/tags/2011/`, `/tags/2012/`, `/tags/2015/`, `/tags/2017/` и индекс `/tags/`.
+
+## Биографии: `/info/` → `/bio/`
+
+13.12.2026 биографии депутатов выделены из `info` в `bio`. Служебные страницы
+`/info/o-proekte/`, `/info/rabota-sajta-vosstanovlena/` и страница о Ленсовете XXI созыва
+остались на месте. Восемь адресов переехали:
+
+| Старый URL | Новый URL |
+|---|---|
+| `/info/adushev-vladimir-ivanovich-okrug-289-nevskij-rajon/` | `/bio/adushev-vladimir-ivanovich-okrug-289-nevskij-rajon/` |
+| `/info/ageeva-larisa-ivanovna-okrug-169-krasnogvardejskij-rajon/` | `/bio/ageeva-larisa-ivanovna-okrug-169-krasnogvardejskij-rajon/` |
+| `/info/aksakov-valerij-ivanovich-okrug-381-frunzenskij-rajon/` | `/bio/aksakov-valerij-ivanovich-okrug-381-frunzenskij-rajon/` |
+| `/info/aleksandrov-aleksej-ivanovich-okrug-388-frunzenskij-rajon/` | `/bio/aleksandrov-aleksej-ivanovich-okrug-388-frunzenskij-rajon/` |
+| `/info/avvakumov-mihail-nikolaevich-okrug-114-kirovskij-rajon/` | `/bio/avvakumov-mihail-nikolaevich-okrug-114-kirovskij-rajon/` |
+| `/info/egorov-aleksandr-kirjanovich/` | `/bio/egorov-aleksandr-kirjanovich/` |
+| `/info/trubnikov-georgij-ivanovich-okrug-150-kolpinskij-rajon/` | `/bio/trubnikov-georgij-ivanovich-okrug-150-kolpinskij-rajon/` |
+| `/info/vdovin-jurij-innokentevich-okrug-312-petrogradskij-rajon/` | `/bio/vdovin-jurij-innokentevich-okrug-312-petrogradskij-rajon/` |
+
+Пагинации у этих адресов нет. Остальные 372 биографии добавлены из `materials/` и старых
+адресов на сайте не имели.

@@ -27,6 +27,12 @@ collections:
       - "2010"
       - "2006"
       - "2005"
+  # Биографии депутатов: коллекция по полю letter — буква алфавита. Страницы
+  # /bio/letters/<слаг>/ генератор строит из значений поля, каталогов у них нет;
+  # заголовок страницы даёт page.value.
+  bios:
+    source: "/bio/*"
+    field: letter
 
 routes:
   # Главная: первый экран, лента новостей и блок «С чего начать» берутся из макета
@@ -74,6 +80,40 @@ routes:
     blocks:
       - { name: body, template: page }
 
+  # Биографии депутатов: список раздела с пагинацией (/bio/page/2/), алфавитные
+  # страницы коллекции bios (/bio/letters/a/) и страница депутата (/bio/<слаг>/).
+  # Портрет и малое фото лежат в каталоге страницы, поля image/smallimage хранят
+  # их имена; шаблоны строят ссылку через dir.url (раздел 10.2 документации).
+  - path: /bio/letters/*
+    collection: bios
+    paginate: { per_page: 24 }
+    blocks:
+      - { name: open, template: bio/letters-open }
+      - name: posts
+        collection: bios
+        repeat: page
+        sort: sort_name
+        template: bio/people-item
+        wrap: bio/people-list
+        empty: bio/people-empty
+      - { name: foot, template: bio/people-foot }
+  - path: /bio
+    paginate: { per_page: 24 }
+    blocks:
+      - { name: open, template: bio/list-open }
+      - name: posts
+        path: "/bio[]"
+        repeat: page
+        sort: sort_name
+        template: bio/people-item
+        wrap: bio/people-list
+        empty: bio/people-empty
+      - { name: foot, template: bio/people-foot }
+  - path: /bio/*
+    blocks:
+      - { name: open, template: bio/page-open }
+      - { name: body, template: bio/page-body }
+
   # Материал: крошки, рубрики, текст в .prose (макет mockups/article.html).
   - path: /news/*
     blocks:
@@ -81,8 +121,8 @@ routes:
       - { name: body, template: article/body }
       - { name: foot, template: home/foot }
 
-  # Страница: биографии депутатов и служебные страницы архива. Своего раздела у них нет,
-  # поэтому общий шаблон page (заголовок, крошки, .prose) и адрес /info/<слаг>/.
+  # Служебная страница архива: биографии депутатов выделены в /bio/*, здесь остались
+  # «О проекте», «Работа сайта восстановлена» и страница о Ленсовете XXI созыва.
   - path: /info/*
     blocks:
       - { name: body, template: page }

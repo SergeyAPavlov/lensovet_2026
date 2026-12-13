@@ -2523,3 +2523,171 @@ ol {
 
 
 
+
+/* ── Биографии депутатов ─────────────────────────────────────────────── */
+
+/* Портрет — колонка слева, текст биографии справа; на узком экране
+   колонки складываются, портрет перестаёт липнуть. */
+.bio {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 30px;
+  align-items: start;
+  padding-top: 22px;
+}
+
+.bio__portrait {
+  position: sticky;
+  top: 18px;
+  margin: 0;
+  overflow: hidden;
+  background: var(--sand-100);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.bio__portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bio__text {
+  min-width: 0;
+  padding-top: 0;
+}
+
+/* Алфавитный указатель на страницах раздела: строка пилюль по ширине
+   колонки, в отличие от квадратной сетки .alphabet в правой панели. */
+.letter-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.letter-nav a,
+.letter-nav span {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding-inline: 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.letter-nav a {
+  color: var(--blue-700);
+  background: var(--blue-100);
+  text-decoration: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.letter-nav a:hover {
+  color: #fff;
+  background: var(--blue-700);
+}
+
+.letter-nav span {
+  color: #b6c4cd;
+  background: #f5f8fa;
+}
+
+.letter-nav__all {
+  padding-inline: 10px;
+}
+
+/* Сетка портретов: карточка целиком — ссылка на биографию. */
+.people-section {
+  margin-top: 18px;
+}
+
+.people-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people-list__item {
+  min-width: 0;
+}
+
+.person-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 10px 10px 12px;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.person-card:hover {
+  border-color: var(--blue-200);
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+
+.person-card__photo {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  background: var(--blue-100);
+  border-radius: var(--radius-sm);
+}
+
+.person-card__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.person-card__name {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+
+.person-card:hover .person-card__name {
+  color: var(--blue-700);
+}
+
+@media (max-width: 760px) {
+  .bio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .bio__portrait {
+    position: static;
+    max-width: 260px;
+  }
+
+  .people-list {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 10px;
+  }
+
+  .person-card {
+    padding: 8px 8px 10px;
+  }
+
+  .person-card__name {
+    font-size: 13.5px;
+  }
+}
+

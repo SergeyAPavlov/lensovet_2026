@@ -1,0 +1,18 @@
+  <div class="bio">
+    <figure class="bio__portrait">
+      <img src="{{ dir.url }}{{ image|text }}" alt="{{ title|text }}">
+    </figure>
+    <div class="prose bio__text">{{ body }}</div>
+  </div>
+
+  <footer class="article__foot">
+    <a class="read-more" href="{{ page.base }}{{ page.lang_prefix }}bio/{{ page.index }}">
+      Все биографии
+      <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+    </a>
+  </footer>
+</article>
+</main>
+{{ include "site/panels" }}
+{{ include "site/layout-close" }}
+{{ include "site/footer" }}

@@ -1,0 +1,16 @@
+<nav class="pager" aria-label="Страницы списка">
+  <a class="pager__prev" href="{{ page.prev_url }}">
+    <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+    Назад
+  </a>
+  <span class="pager__label">Страница {{ page.number }} из {{ page.total }}</span>
+  <a class="pager__next" href="{{ page.next_url }}">
+    Вперёд
+    <svg aria-hidden="true"><use href="#i-arrow"></use></svg>
+  </a>
+</nav>
+</main>
+
+{{ include "site/panels" }}
+{{ include "site/layout-close" }}
+{{ include "site/footer" }}

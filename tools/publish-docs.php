@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 // Публикация сайта для GitHub Pages (ветка master, каталог /docs):
-//   1. forkgen build --config=site/config.php --output-dir=docs --clean;
+//   1. forkgen build --config=site/config.php --output-dir=docs --clean через
+//      tools/forkgen-quiet.php (краткий отчёт без строк unchanged);
 //   2. копирование оверлея site/publish/ (CNAME, .nojekyll, заглушки старых адресов);
 //   3. проверка имён путей в docs/.
 //
@@ -39,7 +40,7 @@ if (!is_file($forkgen)) {
 }
 
 $steps = [
-    [PHP_BINARY, $forkgen, 'build', '--config=' . $root . '/site/config.php', '--output-dir=' . $docs, '--clean'],
+    [PHP_BINARY, __DIR__ . '/forkgen-quiet.php', 'build', '--config=' . $root . '/site/config.php', '--output-dir=' . $docs, '--clean'],
     [PHP_BINARY, __DIR__ . '/copy-publish.php', $docs],
     [PHP_BINARY, __DIR__ . '/check-paths.php', $docs],
 ];

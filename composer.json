@@ -26,7 +26,7 @@
     },
     "scripts": {
         "build": [
-            "forkgen build --config=site/config.php",
+            "php tools/forkgen-quiet.php build --config=site/config.php",
             "php tools/copy-publish.php build"
         ],
         "publish": "php tools/publish-docs.php",

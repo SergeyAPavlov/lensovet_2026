@@ -47,6 +47,11 @@ composer build        # сборка сайта в build/
 `php tools/publish-docs.php`, `php tools/copy-publish.php build`, `php tools/check-paths.php [build|docs]`,
 `php tools/build-legacy.php site/publish`.
 
+`composer build` и `composer publish` запускают ForkGen через `tools/forkgen-quiet.php`:
+в ForkGen 1.2.0 нет `--quiet`/`--verbose`, поэтому обёртка убирает из отчёта только
+строки `skipped: … (unchanged)` инкрементальной сборки (и пустой заголовок `skipped:`),
+оставляя сводку, ошибки, предупреждения и причины `no route`/`uses now`.
+
 ## Структура
 
 ```
@@ -108,6 +113,7 @@ tools/
   copy-publish.php      копирование site/publish/ в build/ или docs/ с защитой от перезаписи
   publish-docs.php      публикация: forkgen build --output-dir=docs --clean + оверлей + check-paths
   check-paths.php       проверка имён путей в build/ или docs/
+  forkgen-quiet.php     запуск forkgen с кратким отчётом (без строк skipped … (unchanged))
 build/                  результат локальной сборки (в git не попадает)
 var/                    кэш инкрементальной сборки (в git не попадает)
 ```

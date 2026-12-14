@@ -15,7 +15,7 @@
   только для предпросмотра этого файла в браузере.
 
   Тело региона переносится в шаблон байт в байт, поэтому плейсхолдеры пишутся
-  здесь же: {{ page.lang }}, {{ page.url }}, {{ site.title }}, {{ title|text }}.
+  здесь же: {{ page.lang }}, {{ page.url }}, {{ site.title }}, {{ site.meta_title }}, {{ title|text }}.
   Каркас подключается к страницам через {{ include "site/head" }} и т. д.;
   регионы внутри включаемых шаблонов не вкладываются (раздел 29.8).
 -->
@@ -26,7 +26,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title|text }} — {{ site.title|text }}</title>
+<title>{{ title|text }} — {{ site.meta_title|text }}</title>
 <meta name="description" content="{{ site.description|text }}">
 <meta name="theme-color" content="#082f4a">
 <link rel="canonical" href="{{ page.url }}">
@@ -42,6 +42,29 @@
 
 {{ include "partials/sprite" }}
 <!-- #endregion head -->
+
+<!-- #region head-home -->
+<!doctype html>
+<html lang="{{ page.lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ site.meta_title|text }}</title>
+<meta name="description" content="{{ site.description|text }}">
+<meta name="theme-color" content="#082f4a">
+<link rel="canonical" href="{{ page.url }}">
+<link rel="icon" href="{{ site.assets_url }}img/ship.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ site.assets_url }}css/style.css">
+<script src="{{ site.assets_url }}js/site.js" defer></script>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Перейти к содержанию</a>
+
+{{ include "partials/sprite" }}
+<!-- #endregion head-home -->
 
 <!-- #region topbar -->
 <div class="topbar">

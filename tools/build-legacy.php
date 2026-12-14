@@ -84,11 +84,16 @@ if (!is_file($shell)) {
     exit(1);
 }
 
-$baseUrl = 'https://lensovet.su';
-$schema  = (string) file_get_contents($routes);
+$baseUrl   = 'https://lensovet.su';
+$metaTitle = 'Ленсовет';
+$schema    = (string) file_get_contents($routes);
 
 if (preg_match('/^\s*base_url:\s*["\']?([^"\'\s]+)/m', $schema, $match) === 1) {
     $baseUrl = rtrim($match[1], '/');
+}
+
+if (preg_match('/^\s*meta_title:\s*["\']?([^"\'\r\n]+)["\']?\s*$/m', $schema, $match) === 1) {
+    $metaTitle = trim($match[1]);
 }
 
 $pages = array_merge(
@@ -103,7 +108,7 @@ $count     = 0;
 /**
  * @param array{title: string, target: string, target_title: string} $row
  */
-function renderLegacy(string $shellHtml, string $baseUrl, string $oldPath, array $row): string
+function renderLegacy(string $shellHtml, string $baseUrl, string $metaTitle, string $oldPath, array $row): string
 {
     $title       = htmlspecialchars(trim($row['title']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $target      = (string) $row['target'];
@@ -111,8 +116,9 @@ function renderLegacy(string $shellHtml, string $baseUrl, string $oldPath, array
     $href        = htmlspecialchars($target, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $canonical   = htmlspecialchars($baseUrl . $target, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $old         = htmlspecialchars($oldPath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $siteTitle   = htmlspecialchars($metaTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-    $html = preg_replace('/<title>.*?<\/title>/su', '<title>' . $title . ' — Ленсовет</title>', $shellHtml, 1);
+    $html = preg_replace('/<title>.*?<\/title>/su', '<title>' . $title . ' — ' . $siteTitle . '</title>', $shellHtml, 1);
     $html = preg_replace(
         '/<link rel="canonical"[^>]*>/u',
         '<link rel="canonical" href="' . $canonical . '">' . "\n" . '<meta name="robots" content="noindex, follow">',
@@ -195,7 +201,7 @@ foreach ($pages as $oldPath => $row) {
         exit(1);
     }
 
-    file_put_contents($output, renderLegacy($shellHtml, $baseUrl, $oldPath, $row));
+    file_put_contents($output, renderLegacy($shellHtml, $baseUrl, $metaTitle, $oldPath, $row));
     $count++;
 }
 

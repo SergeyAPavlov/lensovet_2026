@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Разовая утилита переноса архива старого сайта (Drupal 6) в контент генератора
-// (docs/spec.md, разделы 3, 26). Не часть сборки: читает materials/*.sql|*.xml,
+// (specs/spec.md, разделы 3, 26). Не часть сборки: читает materials/*.sql|*.xml,
 // пишет отчёт в var/, после утверждения карты рубрик — контент в site/content.
 //
 //   php tools/import-drupal.php --report            # только чтение и отчёт (режим по умолчанию)
@@ -353,7 +353,7 @@ function translit(string $title): string
         return 'material';
     }
 
-    // Каталог контента не может начинаться с цифры (docs/spec.md 3.1).
+    // Каталог контента не может начинаться с цифры (specs/spec.md 3.1).
     if (preg_match('/^\d/', $slug) === 1) {
         $slug = 'm-' . $slug;
     }
@@ -1826,7 +1826,7 @@ function escapeLineStarts(string $text): string
 }
 
 /**
- * Тело материала → Markdown генератора (CommonMark + GFM, docs/spec.md 6.3).
+ * Тело материала → Markdown генератора (CommonMark + GFM, specs/spec.md 6.3).
  * Заголовки опускаются на уровень, картинки становятся заглушками, ссылки — новыми.
  *
  * @param array{nid: int, map: array<int, array{route: string, slug: string}>, termRoutes: array<int, string>} $ctx
@@ -2113,7 +2113,7 @@ function imageNoteFor(DOMElement $img): string
 function imageNote(string $src, string $caption): string
 {
     // HTML, а не fenced div: генератор считает `::: note` полем, и двух заметок
-    // в одном теле было бы «Duplicate field "note"» (docs/spec.md 6.4).
+    // в одном теле было бы «Duplicate field "note"» (specs/spec.md 6.4).
     $text = 'Фотография отсутствует.';
 
     if ($caption !== '') {

@@ -27,8 +27,10 @@
     "scripts": {
         "build": [
             "forkgen build --config=site/config.php",
-            "php tools/build-legacy.php"
+            "php tools/copy-publish.php build"
         ],
+        "publish": "php tools/publish-docs.php",
+        "refresh-legacy": "php tools/build-legacy.php site/publish",
         "serve": "forkgen serve --config=site/config.php",
         "mockups": "forkgen mockups --config=site/config.php",
         "check": "forkgen mockups --config=site/config.php --check",

@@ -689,6 +689,24 @@ ol {
   max-width: 620px;
 }
 
+.intro__central {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  width: 100%;
+  color: var(--ink-soft);
+  font-size: 16.5px;
+  line-height: 1.62;
+}
+
+.intro__central > * + * {
+  margin-top: 18px;
+}
+
+.intro__central p + p {
+  margin-top: 24px;
+}
+
 .kicker {
   display: flex;
   align-items: center;
@@ -1086,7 +1104,7 @@ ol {
   font-size: 0.9em;
 }
 
-/* Fenced div из Markdown (docs/spec.md, раздел 6.4): врезка-заметка. */
+/* Fenced div из Markdown (specs/spec.md, раздел 6.4): врезка-заметка. */
 .prose .note {
   padding: 15px 18px;
   color: var(--ink-soft);

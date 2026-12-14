@@ -3,15 +3,74 @@
 declare(strict_types=1);
 
 // Страницы по адресам старого сайта на Drupal. Content-каталоги генератора не могут
-// начинаться с цифры (docs/spec.md, 3.1), а старые адреса — /node/59, /taxonomy/term/49 —
-// как раз такие. Поэтому заглушки строятся после forkgen из готового build/404.html:
-// берётся каркас сайта, в него подставляются старый заголовок, canonical на новый адрес
-// и ссылка «Страница переехала». Карта — site/legacy.json, таблица — docs/legacy-urls.md.
+// начинаться с цифры (specs/spec.md, 3.1), а старые адреса — /node/59, /taxonomy/term/49 —
+// как раз такие. Заглушки строятся из готового build/404.html: берётся каркас сайта,
+// в него подставляются старый заголовок, canonical на новый адрес и ссылка «Страница
+// переехала». Карта — site/legacy.json, таблица — specs/legacy-urls.md.
+//
+// Обычно готовые заглушки лежат в site/publish/ и копируются оттуда при сборке и
+// публикации. Скрипт нужен, чтобы пересобрать их вручную после изменения
+// site/legacy.json, build/404.html или base_url:
+//
+//   composer build && composer refresh-legacy
+//   php tools/build-legacy.php site/publish
 
-$root     = dirname(__DIR__);
-$mapPath  = $root . '/site/legacy.json';
-$shell    = $root . '/build/404.html';
-$routes   = $root . '/site/routes.yaml';
+/** Абсолютный путь (POSIX или Windows, включая UNC). */
+function isAbsolutePath(string $path): bool
+{
+    return preg_match('#^([A-Za-z]:[\\\\/]|[\\\\/])#', $path) === 1;
+}
+
+/** Удалить каталог со всем содержимым (для очистки устаревших заглушек). */
+function removeDirectory(string $dir): void
+{
+    if (!is_dir($dir)) {
+        return;
+    }
+
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+
+    foreach ($iterator as $item) {
+        if ($item->isDir()) {
+            @rmdir($item->getPathname());
+        } else {
+            @unlink($item->getPathname());
+        }
+    }
+
+    @rmdir($dir);
+}
+
+$root      = str_replace('\\', '/', dirname(__DIR__));
+$mapPath   = $root . '/site/legacy.json';
+$buildRoot = $root . '/build';
+$shell     = $buildRoot . '/404.html';
+$routes    = $root . '/site/routes.yaml';
+$outputArg = trim((string) ($argv[1] ?? ''));
+
+if ($outputArg === '--help' || $outputArg === '-h') {
+    echo "Usage: php tools/build-legacy.php [OUTPUT_DIR]\n";
+    echo "Default OUTPUT_DIR: build (relative to the project root).\n";
+    echo "Overlay for publication: php tools/build-legacy.php site/publish\n";
+    exit(0);
+}
+
+if ($outputArg === '') {
+    $outputArg = 'build';
+}
+
+$outputRoot = isAbsolutePath($outputArg)
+    ? rtrim(str_replace('\\', '/', $outputArg), '/')
+    : rtrim($root . '/' . trim(str_replace('\\', '/', $outputArg), '/'), '/');
+$display = str_starts_with($outputRoot, $root . '/') ? substr($outputRoot, strlen($root) + 1) : $outputRoot;
+
+if ($outputRoot === '' || $outputRoot === $root) {
+    fwrite(STDERR, "Refusing to write legacy pages into the project root\n");
+    exit(2);
+}
 
 $mapping = json_decode((string) file_get_contents($mapPath), true);
 
@@ -25,7 +84,7 @@ if (!is_file($shell)) {
     exit(1);
 }
 
-$baseUrl = 'https://lensovet.example';
+$baseUrl = 'https://lensovet.su';
 $schema  = (string) file_get_contents($routes);
 
 if (preg_match('/^\s*base_url:\s*["\']?([^"\'\s]+)/m', $schema, $match) === 1) {
@@ -81,13 +140,33 @@ function renderLegacy(string $shellHtml, string $baseUrl, string $oldPath, array
 }
 
 /** Путь готовой страницы по URL нового сайта, например /news/foo/ → build/news/foo/index.html. */
-function targetFile(string $root, string $target): string
+function targetFile(string $buildRoot, string $target): string
 {
     $target = trim($target, '/');
 
     return $target === ''
-        ? $root . '/build/index.html'
-        : $root . '/build/' . $target . '/index.html';
+        ? $buildRoot . '/index.html'
+        : $buildRoot . '/' . $target . '/index.html';
+}
+
+// Чистим только верхние каталоги старых адресов (node, taxonomy, image, forum), чтобы
+// удалить устаревшие заглушки и не задеть CNAME/.nojekyll в site/publish/.
+$legacyTopDirs = [];
+
+foreach (array_keys($pages) as $oldPath) {
+    if (!is_string($oldPath) || !str_starts_with($oldPath, '/')) {
+        continue;
+    }
+
+    $segment = explode('/', trim($oldPath, '/'))[0] ?? '';
+
+    if ($segment !== '') {
+        $legacyTopDirs[$segment] = true;
+    }
+}
+
+foreach (array_keys($legacyTopDirs) as $segment) {
+    removeDirectory($outputRoot . '/' . $segment);
 }
 
 foreach ($pages as $oldPath => $row) {
@@ -103,12 +182,12 @@ foreach ($pages as $oldPath => $row) {
 
     $target = (string) $row['target'];
 
-    if (!is_file(targetFile($root, $target))) {
+    if (!is_file(targetFile($buildRoot, $target))) {
         fwrite(STDERR, "Target page is missing for {$oldPath}: {$target}\n");
         exit(1);
     }
 
-    $output = $root . '/build' . rtrim($oldPath, '/') . '/index.html';
+    $output = $outputRoot . rtrim($oldPath, '/') . '/index.html';
     $dir    = dirname($output);
 
     if (!is_dir($dir) && !mkdir($dir, 0777, true) && !is_dir($dir)) {
@@ -120,4 +199,4 @@ foreach ($pages as $oldPath => $row) {
     $count++;
 }
 
-echo "Legacy pages: {$count}\n";
+echo "Legacy pages: {$count} → {$display}/\n";

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640" role="img">
+  <rect width="480" height="640" fill="#e8f1f7"/>
+  <circle cx="240" cy="238" r="92" fill="#cfe2ee"/>
+  <path d="M96 640c0-86 64-150 144-150s144 64 144 150z" fill="#cfe2ee"/>
+  <text x="240" y="596" text-anchor="middle" font-family="Georgia, serif" font-size="36" fill="#5c6b78">ИС</text>
+</svg>

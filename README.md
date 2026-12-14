@@ -3,7 +3,7 @@
 Сайт «Ленсовет» на статическом генераторе
 [ForkGen](https://github.com/SergeyAPavlov/StaticForkJoinGenerator) 1.2.0: страницы собираются
 из Markdown-контента и HTML-шаблонов в готовый каталог `build/`, без базы данных и PHP на
-хостинге.
+хостинге. Для GitHub Pages сайт публикуется снимком в `docs/` командой `composer publish`.
 
 ## Что нужно
 
@@ -33,16 +33,19 @@ composer build        # сборка сайта в build/
 
 | Команда | Что делает |
 |---|---|
-| `composer build` | собрать сайт в `build/` и добавить страницы старых адресов |
+| `composer build` | собрать сайт в `build/` и скопировать оверлей `site/publish/` (CNAME, `.nojekyll`, заглушки старых адресов) |
+| `composer publish` | пересобрать чистый `docs/` и скопировать туда `site/publish/` — снимок для GitHub Pages |
+| `composer refresh-legacy` | пересобрать заглушки старых адресов в `site/publish/` после правки `site/legacy.json`, `base_url` или `build/404.html` |
 | `composer serve` | собрать и поднять dev-сервер на <http://localhost:8000> с пересборкой при изменениях |
 | `composer mockups` | скомпилировать шаблоны блоков из регионов макета (спецификация, раздел 29) |
 | `composer check` | сравнить `site/templates` с макетами, ничего не записывая (`--check`) |
-| `composer check-paths` | проверить, что в `build/` только строчная латиница, цифры, `-`, `_`, `.` |
+| `composer check-paths` | проверить, что в `build/` только строчная латиница, цифры, `-`, `_`, `.` (или `composer check-paths -- docs` для `docs/`) |
 
 Те же действия напрямую: `php vendor/bin/forkgen build --config=site/config.php`
-(`--clean`, `--now=...`), `php vendor/bin/forkgen mockups --config=site/config.php --check`,
+(`--clean`, `--output-dir=...`, `--now=...`), `php vendor/bin/forkgen mockups --config=site/config.php --check`,
 `php vendor/bin/forkgen serve --config=site/config.php --port=8000`,
-`php tools/check-paths.php`.
+`php tools/publish-docs.php`, `php tools/copy-publish.php build`, `php tools/check-paths.php [build|docs]`,
+`php tools/build-legacy.php site/publish`.
 
 ## Структура
 
@@ -54,7 +57,7 @@ site/
   content/              контент: каталог = страница, файл = поле (раздел 3)
     title.md, body.md   главная
     about/              «О совете»
-    news/               лента + записи news/<слаг>/ (67)
+    news/               лента + записи news/<слаг>/ (66)
     obituaries/         некрологи /obituaries/<слаг>/ (16); список — /tags/nekrologi/
     bio/                биографии депутатов /bio/<слаг>/ (380) и индекс списка
     gallery/            фотогалереи /gallery/: день 4 апреля и три альбома
@@ -92,15 +95,20 @@ site/
     listing.html        лента и разделы: open, list, list-empty, foot
     term.html           рубрика: open
     tags.html           индекс рубрик: open, item, foot
-docs/
+  publish/              оверлей публикации: CNAME, .nojekyll и заглушки старых адресов
+specs/
   spec.md               спецификация ForkGen 1.2.0
   user-guide.md         руководство пользователя ForkGen 1.2.0
   project-spec.md       спецификация сайта и переноса архива
   url-renames.md        таблица старых и новых URL (редиректы 301)
   legacy-urls.md        адреса Drupal → страницы-заглушки и новые URL
+docs/                   опубликованный снимок сайта для GitHub Pages (генерируется, коммитится)
 tools/
-  build-legacy.php      сборка заглушек старых адресов после forkgen
-build/                  результат сборки (в git не попадает)
+  build-legacy.php      пересборка заглушек старых адресов в site/publish/ (или указанный каталог)
+  copy-publish.php      копирование site/publish/ в build/ или docs/ с защитой от перезаписи
+  publish-docs.php      публикация: forkgen build --output-dir=docs --clean + оверлей + check-paths
+  check-paths.php       проверка имён путей в build/ или docs/
+build/                  результат локальной сборки (в git не попадает)
 var/                    кэш инкрементальной сборки (в git не попадает)
 ```
 
@@ -151,7 +159,7 @@ var/                    кэш инкрементальной сборки (в g
   большой файл. Снимки скачаны с `http://lensovet.su/` и лежат рядом с `body.html` в
   `site/content/gallery/<альбом>/` вместе с полями `title`, `photos`, `sort_order`.
 - Лента `/news/` — `listing/open`, повторитель по подкаталогам с `wrap: listing/list`
-  и `listing/foot` с пагинацией (`paginate: { per_page: 25 }`). В ленте 67 материалов,
+  и `listing/foot` с пагинацией (`paginate: { per_page: 25 }`). В ленте 66 материалов,
   поэтому страниц три: `/news/`, `page/2/` и `page/3/`; некрологи в неё не попадают.
 - Рубрики — коллекция по значению поля (раздел 26): `collections.tags` читает `tags.md`
   записей новостей и некрологов (`source: "/**"`), страницы `/tags/<слаг>/` строит индекс
@@ -170,16 +178,19 @@ var/                    кэш инкрементальной сборки (в g
 - Пагинация: `page.prev_url`/`page.next_url` на границах пустые, такие ссылки скрывает
   CSS (`a[href=""]`), а на единственной странице прячется весь `.pager`.
 - Старые адреса Drupal (`/node/<nid>`, `/taxonomy/term/<tid>`, `/node/feed`, `/image`,
-  `/forum`) получают 154 страницы-заглушки: «Страница переехала, см. по ссылке» и ссылка
+  `/forum`) получают 153 страницы-заглушки: «Страница переехала, см. по ссылке» и ссылка
   на актуальный материал. Их нельзя сделать обычными страницами `site/content`: генератор
   отклоняет каталоги `content/node/59` и `content/taxonomy/term/49` — имя должно начинаться
-  с буквы. Поэтому `composer build`
-  после `forkgen build` запускает `tools/build-legacy.php`: он берёт каркас готового
-  `build/404.html`, подставляет старый заголовок, canonical на новый адрес, `noindex` и
-  пишет `build/node/59/index.html`, `build/taxonomy/term/49/index.html` и т. п. Карта —
-  `site/legacy.json`, таблица — `docs/legacy-urls.md`; в `sitemap.xml` заглушки не входят.
-- `base_url` в `site/routes.yaml` — замените `https://lensovet.example` на настоящий домен:
-  от него зависят `page.url` в `<link rel="canonical">` и `build/sitemap.xml`.
+  с буквы. Готовые заглушки лежат в `site/publish/` и копируются в `build/` и `docs/`
+  скриптом `tools/copy-publish.php` (без перезаписи чужих файлов). Пересобрать их после
+  правки карты, `base_url` или `build/404.html` можно командой `composer refresh-legacy`:
+  `tools/build-legacy.php` берёт каркас готового `build/404.html`, подставляет старый
+  заголовок, canonical на новый адрес, `noindex` и пишет `site/publish/node/59/index.html`,
+  `site/publish/taxonomy/term/49/index.html` и т. п. Карта — `site/legacy.json`, таблица —
+  `specs/legacy-urls.md`; в `sitemap.xml` заглушки не входят.
+- `base_url` в `site/routes.yaml` равен `https://lensovet.su`: от него зависят `page.url`
+  в `<link rel="canonical">`, `build/sitemap.xml` и canonical заглушек. Домен также указан
+  в `site/publish/CNAME`.
 
 ## Рабочий цикл
 
@@ -188,7 +199,30 @@ var/                    кэш инкрементальной сборки (в g
    `composer check` показывает расхождения между макетами и `site/templates` (код 1 при
    расхождениях, удобно для CI).
 3. Просмотр: `composer serve` (пересборка при изменении файлов).
-4. Публикация: содержимое `build/` целиком на статический хостинг.
+4. Публикация: `composer publish` — пересобирает чистый `docs/`, копирует туда `site/publish/`
+   и проверяет имена путей. Снимок `docs/` коммитится в `master`; в GitHub Pages источник
+   должен быть `master` / `/docs`.
+5. Если меняли `site/legacy.json`, `base_url`, `build/404.html` или удаляли/переносили
+   страницы, на которые ведут старые адреса: `composer refresh-legacy` → `composer build` →
+   `composer publish`.
+
+## Публикация на GitHub Pages
+
+`composer publish` (скрипт `tools/publish-docs.php`) выполняет три шага:
+
+1. `php vendor/bin/forkgen build --config=site/config.php --output-dir=docs --clean` —
+   собирает актуальный сайт в чистый `docs/` (так `docs/` не смешивается со
+   спецификациями — они лежат в `specs/`).
+2. `php tools/copy-publish.php docs` — копирует оверлей `site/publish/`: `CNAME` с доменом
+   `lensovet.su`, пустой `.nojekyll` (отключает обработку Jekyll) и 153 заглушки старых
+   адресов. Скрипт не перезаписывает чужие файлы: если путь в цели занят не прежней копией
+   оверлея, он выводит конфликты и останавливается; манифесты копий лежат в
+   `var/publish-copies/` (в git не попадают).
+3. `php tools/check-paths.php docs` — проверяет, что в `docs/` только строчная латиница,
+   цифры, `-`, `_` и `.` (кроме технических `CNAME` и `.nojekyll` в корне).
+
+Локальная сборка `composer build` копирует тот же оверлей в `build/` через
+`tools/copy-publish.php build`.
 
 ## Чего пока нет
 
@@ -205,7 +239,7 @@ var/                    кэш инкрементальной сборки (в g
   отдельно в `/gallery/` (раздел 5.12).
 - Автоматических 301 с адресов Drupal нет: на `/node/59`, `/taxonomy/term/52`, `/node/feed`
   и других старых адресах стоят страницы-заглушки со ссылкой на новый материал (раздел
-  «Как это устроено», `docs/legacy-urls.md`). Ссылки внутри перенесённых текстов уже
+  «Как это устроено», `specs/legacy-urls.md`). Ссылки внутри перенесённых текстов уже
   переписаны на `/news/…`, `/obituaries/…`, `/info/…` и `/bio/…`; ссылки на отложенные
   материалы остались текстом без ссылки.
 - Просмотры («16604 reads»), «Кто на сайте», «Популярное сегодня», RSS-лента и поиск по
@@ -261,15 +295,17 @@ php tools/import-drupal.php --write      # тот же отчёт + контен
   `rubrics.html` (ссылки) надо держать согласованными; после появления `{{ tags|links }}`
   поле удаляется без правок вёрстки. Слаги рубрик — транслит (`Хроника` → `/tags/hronika/`):
   это правило раздела 3.1 проектной спеки, проверяется `composer check-paths`.
-- Переименования опубликованных URL фиксируются в `docs/url-renames.md`; старые адреса
+- Переименования опубликованных URL фиксируются в `specs/url-renames.md`; старые адреса
   должны отвечать 301 на новые. Адреса Drupal (`/node/…`, `/taxonomy/term/…`) — отдельная
-  таблица `docs/legacy-urls.md`: для них собираются заглушки, а не 301.
-- Коммитится `composer.lock`; `vendor/`, `build/`, `var/` — нет.
+  таблица `specs/legacy-urls.md`: для них собираются заглушки, а не 301.
+- Коммитятся `composer.lock`, `docs/` и `site/publish/`; `vendor/`, `build/`, `var/` — нет.
 - `site/templates/<макет>/*.html` генерируются компилятором, но коммитятся: сборка не
   требует запускать `mockups`. Править их вручную бессмысленно — следующая компиляция
   перезапишет.
 - В макетах стоят плейсхолдеры (`{{ title|text }}`, `{{ items }}`), поэтому файл макета в
   браузере показывает их как текст. Готовую страницу смотрите в `build/index.html` или через
   `composer serve`. Каркас в макетах страниц не дублируется — он подключается из `site.html`.
-- Документация в `docs/` — копия документации генератора версии 1.2.0 в редакции коммита
-  `61dec22`; при обновлении ForkGen обновите и её (источник: `../forkgen/docs`).
+- Спецификации в `specs/` — копия документации генератора версии 1.2.0 в редакции коммита
+  `61dec22` (и проектные документы сайта); при обновлении ForkGen обновите и её (источник:
+  `../forkgen/docs`). `docs/` — опубликованный снимок сайта для GitHub Pages, его
+  пересобирает `composer publish`.

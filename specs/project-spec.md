@@ -6,7 +6,7 @@
 **Назначение:** передать проект в новую ветку работы без потери контекста — что построено,
 какие решения приняты и почему, что проверено и что осталось.
 **Соседние документы:** `README.md` — как собрать сайт и что где лежит; `specs/spec.md` и
-`specs/user-guide.md` — документация генератора ForkGen 1.5.0 в редакции коммита `51423b3` (копия из
+`specs/user-guide.md` — документация генератора ForkGen 1.2.0 в редакции коммита `61dec22` (копия из
 `../forkgen/docs`, здесь не переписывается); `specs/url-renames.md` — старые и новые URL после
 переименований; этот файл — спецификация нашего сайта и переноса архива.
 
@@ -44,7 +44,7 @@
 |---|---|
 | PHP | >= 8.1 (проверено на 8.1 и 8.3), строгие типы |
 | Composer | 2, зависимости — path-репозитории |
-| Генератор | `sergeyapavlov/forkgen` 1.5.0 + коммит `51423b3` (сайтовые блоки `blocks`, фильтр `where` и `{{ block.<name> }}` — раздел 32 спецификации), рабочая копия `C:\Work\forkgen` |
+| Генератор | `sergeyapavlov/forkgen` 1.2.0 + коммит `61dec22` (объявленные значения коллекций, латинские имена), рабочая копия `C:\Work\forkgen` |
 | Форки | `sergeyapavlov/php-fork-join` dev-master, рабочая копия `C:\Work\fj` |
 | Платформа разработки | Windows, PowerShell 7 |
 | Команды | `composer build`, `publish`, `refresh-legacy`, `serve`, `mockups`, `check`, `check-paths` (см. `composer.json`) |
@@ -62,12 +62,11 @@
 2 вложения в каталогах записей (раздел 5.10), 27 снимков новостей и некрологов (раздел 5.7),
 732 портрета (366 больших и 366 малых), 14 заглушек `photo.svg` (раздел 5.11), 580 файлов
 фотогалерей (290 полных и 290 уменьшенных, раздел 5.12), а также `CNAME` и `.nojekyll`.
-Заглушки в `sitemap.xml` не входят. Кэш сборки — `var/`; в генераторе 1.5.0
-`PageFingerprint` VERSION поднят до 7 (материал сайтовых блоков, раздел 32.4 спецификации),
-поэтому первая сборка после обновления генератора полная (`Built 567 of 567 page(s)`,
-`reused: 0`), а следующая снова инкрементальная (`Built 0 of 567 page(s)`, `reused: 567`).
-Утилита переноса `tools/import-drupal.php` в сборке не участвует и в composer-скрипты
-не входит.
+Заглушки в `sitemap.xml` не входят. Кэш сборки — `var/`; в генераторе `61dec22`
+`PageFingerprint` VERSION поднят до 6, поэтому первая сборка после обновления генератора
+полная (`Built 567 of 567 page(s)`, `reused: 0`), а следующая снова инкрементальная
+(`Built 0 of 567 page(s)`, `reused: 567`). Утилита переноса `tools/import-drupal.php` в
+сборке не участвует и в composer-скрипты не входит.
 
 Рабочая копия генератора — **другой проект**: правки в `C:\Work\forkgen` (и в `C:\Work\fj`)
 делаются только с разрешения владельца (раздел 11).
@@ -76,11 +75,6 @@
 
 Каталог в `site/content` — страница, файл в каталоге — поле страницы (правила генератора:
 `specs/spec.md`, разделы 3 и 4).
-
-Исключение — служебный каталог `site/content/_menu/`: имена с `_` генератор не публикует
-(`specs/spec.md`, раздел 3.3), поэтому страниц у него нет. Его подкаталоги — пункты левого
-меню: их читает сайтовый блок `menu` (раздел 4 этой спеки и раздел 32 спецификации
-генератора).
 
 | Поле | Где | Смысл |
 |---|---|---|
@@ -95,14 +89,10 @@
 | `smallimage.html` | страница депутата | имя малого портрета для списков (`photo-small.jpg`) |
 | `letter.md` | страница депутата | буква алфавита — значение коллекции `bios` (`Ё` объединена с `Е`) |
 | `sort_name.html` | страница депутата | ключ сортировки списков: ФИО строчными, `ё` → `е` |
-| `menu.md` | пункт меню в `_menu/<пункт>/` | метка пункта; сайтовый блок `menu` берёт только каталоги с непустым `menu` (`where: { field: menu }`) |
-| `href.md` | пункт меню в `_menu/<пункт>/` | адрес пункта относительно корня сайта (`tags/hronika/`, `news/`, `bio/`, `about/`) |
-| `order.md` | пункт меню в `_menu/<пункт>/` | порядок пункта в меню — ключ `sort: order` |
 
 ```
 site/content/
   title.md, body.md        главная
-  _menu/                   пункты левого меню: <пункт>/menu.md, href.md, order.md (21; не страницы)
   about/                   «О совете»
   news/                    лента + записи news/<слаг>/ (67)
   obituaries/              некрологи /obituaries/<слаг>/ (16); список — рубрика /tags/nekrologi/
@@ -200,15 +190,6 @@ site/content/
 - Каркас документа (`doctype`, `<head>`, шапка, колонки, подвал) — шаблоны `site/*`, собранные
   компилятором макетов из `site/mockups/site.html`; `site/templates/*/` генерируются, но
   коммитятся.
-- Меню левого сайдбара — сайтовый блок `blocks.menu` (раздел 32 спецификации генератора):
-  `path: "/_menu[]"`, `repeat: all`, `where: { field: menu }`, `sort: order`, шаблон пункта
-  `menu-item`, `separator: "\n      "`. Блок рендерится на каждой странице до блоков роута, а
-  регион `nav` макета `site/mockups/site.html` вставляет готовый список через
-  `{{ block.menu }}` — в `site/templates/site/nav.html` ссылок меню больше нет. Пункты —
-  21 каталог `site/content/_menu/` с полями `menu.md`, `href.md`, `order.md`; каталог без
-  `menu.md` в меню не попадает, поэтому состав и порядок меню правятся контентом. Меню
-  плоское: `<details>`-групп и подсветки активного пункта нет (раздел 32.1), правила
-  `.nav-group` из `site/static/css/style.css` удалены.
 
 ## 5. Перенос архива
 
@@ -581,12 +562,6 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 | контент биографий | `site/content/bio/**` | 380 страниц и поля `image`, `smallimage`, `letter`, `sort_name` |
 | контент фотогалерей | `site/content/gallery/**` | 3 альбома, 290 снимков и 580 файлов (полные и уменьшенные) |
 | заглушки старых адресов | `site/legacy.json`, `site/publish/`, `tools/build-legacy.php`, `tools/copy-publish.php`, `composer.json` | 153 адреса Drupal: генератор не умеет каталоги с цифры, поэтому HTML собирается из `build/404.html` в `site/publish/` и копируется при сборке и публикации (раздел 5.14) |
-| сайтовый блок `menu` | `site/routes.yaml` (`blocks:`) | меню собирается из контента, а не из шаблона: `path: "/_menu[]"`, `where: { field: menu }`, `sort: order` (раздел 32 спецификации, версия генератора 1.5.0) |
-| пункты меню | `site/content/_menu/<пункт>/{menu,href,order}.md` (21 каталог) | метка, адрес и порядок пункта; `_`-каталог страниц не даёт |
-| шаблон пункта и регион `nav` | `site/templates/menu-item.html`, `site/mockups/site.html` → `site/templates/site/nav.html` | `{{ block.menu }}` вместо захардкоженных `<details>`-групп и ссылок; `composer mockups` обновил только регион `nav` (24 региона из 6 макетов) |
-| оформление меню | `site/static/css/style.css` | удалены неиспользуемые правила `.nav-group`, `.nav-group__count` |
-| зависимость | `composer.json`, `composer.lock` | `sergeyapavlov/forkgen` `^1.5` (1.5.0); `php-fork-join` — текущий `dev-master` |
-| документация генератора | `specs/spec.md`, `specs/user-guide.md` | копии из `../forkgen/docs` версии 1.5.0 |
 
 Примеры оформления сохранены специально: на них проверяются карточка ленты, рубрики и шапка
 материала, когда архивные тексты выглядят иначе.
@@ -603,8 +578,6 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 | `forkgen build --clean` | полная пересборка `Built 567 of 567 page(s)`, `reused: 0`; оверлей копируется заново (`Publish overlay: 155 files in build/ (155 copied, 0 unchanged, 0 removed)`) |
 | повторная сборка | `Built 0 of 567 page(s)`, `reused: 567`; `Publish overlay: 155 files in build/ (0 copied, 155 unchanged, 0 removed)` |
 | `composer publish` | `Built 567 of 567 page(s)`; `Publish overlay: 155 files in docs/`; `Checked 2819 paths in docs/`; в `docs/` 2084 файла и 720 HTML, есть `CNAME` (`lensovet.su`) и `.nojekyll` |
-| меню | сайтовый блок `menu` — 21 пункт из `site/content/_menu/` в порядке `order.md`; `{{ block.menu }}` отрендерен на всех 567 страницах и в `build/`, и в `docs/`; `<details class="nav-group">` и `.nav-group` в сборке не встречаются |
-| инкрементальная сборка и меню | правка метки `_menu/hronika/menu.md` пересобирает все страницы (`Built 567 of 567 page(s)`, `reused: 0`) — `block.menu` стоит в шаблоне каждой; после возврата метки снова `Built 567 of 567`; без правок — `Built 0 of 567 page(s)`, `reused: 567` |
 | вложения `/files/` | `vdovin.pdf` и `ustavspb2.doc` есть в `build/news/<слаг>/`, ссылки в текстах относительные |
 | снимки новостей | 27 файлов (23 jpg, 3 png, 1 gif); все `<img src="…">` в `build/` находят файл; 2 заглушки остались (раздел 5.7) |
 | портреты | 366 биографий: `photo.jpg` + `photo-small.jpg` (732 файла), 14 заглушек `photo.svg`; все `<img src>` находят файл (раздел 5.11) |
@@ -612,7 +585,7 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 | фотогалереи | 4 страницы; 290 превью и 290 полных снимков, все ссылки `<a href>` и `<img src>` находят файл (раздел 5.12) |
 | некрологи | 16 страниц `/obituaries/<слаг>/`, рубрика `/tags/nekrologi/` показывает все 16; в `/news/` и на главной их нет (раздел 5.13) |
 | старые адреса | 153 заглушки; у каждой есть canonical на новый адрес, `noindex` и существующая целевая страница; в `sitemap.xml` их нет (раздел 5.14) |
-| `composer check` | 24 региона из 6 макетов, расхождений нет |
+| `composer check` | 23 региона из 6 макетов, расхождений нет |
 | `composer check-paths` | 2819 путей в `build/` (и столько же в `docs/`); кириллицы, заглавных и пробелов нет; `CNAME` и `.nojekyll` — разрешённые исключения в корне |
 | ссылки в собранном HTML | 72 884 внутренних вхождения (абсолютные и относительные), битых 0 (скрипт `var/check-build-links.php` по `build/`) |
 | рубрики | 32 страницы `/tags/<слаг>/`, индекс `/tags/` |
@@ -656,12 +629,6 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 7. **Публикация.** GitHub Pages: ветка `master`, каталог `/docs`, домен `lensovet.su` (файл
    `CNAME` и пустой `.nojekyll` в корне сайта). Перед публикацией — `composer publish`, затем
    коммит изменений `site/`, `tools/`, `specs/` и `docs/`.
-8. **Группы меню.** Сайтовые блоки плоские (раздел 32.1 спецификации генератора), поэтому
-   группы `<details>` («1990–1993», «Новости», «Публикации», «ВДК», «Встречи и юбилеи»,
-   «Фотогалереи») из левого меню убраны: остался один список из 21 пункта. Вернуть группы
-   можно только новой возможностью генератора (вложенность сайтового блока или условие в
-   шаблоне); до тех пор новый пункт — новый каталог в `site/content/_menu/`, правка шаблона
-   не нужна.
 
 ## 9. Как воспроизвести
 
@@ -696,7 +663,6 @@ composer serve                      # http://localhost:8000 с пересбор�
 | `site/content/bio/` | 380 биографий (`/bio/<слаг>/`), индекс списка и портреты в каталогах |
 | `site/content/info/` | 3 служебные страницы (`/info/<слаг>/`) |
 | `site/content/.import.json` | манифест переноса, нужен для повторного `--write` |
-| `site/content/_menu/` | пункты левого меню: 21 каталог с `menu.md`, `href.md`, `order.md` (служебный `_`-каталог, страниц не даёт) |
 | `site/legacy.json` | карта старых адресов Drupal → новые страницы (153 записи) |
 | `site/publish/` | оверлей публикации: 153 заглушки старых адресов, `CNAME` (`lensovet.su`), `.nojekyll` |
 | `site/mockups/*.html` | макеты страниц — источник шаблонов |
@@ -704,7 +670,6 @@ composer serve                      # http://localhost:8000 с пересбор�
 | `site/templates/bio/` | страница депутата, список и алфавит: page, list, letters, people-* |
 | `site/templates/obituary/` | ручные шаблоны некролога: `open` (крошка в `/tags/nekrologi/`) и `body` |
 | `site/templates/partials/` | `sprite`, `value-head`, `bio-head`, `bio-alphabet` |
-| `site/templates/menu-item.html` | ручной шаблон пункта меню — шаблон сайтового блока `menu` (раздел 32) |
 | `site/static/` | CSS, JS, картинки каркаса |
 | `tools/import-drupal.php` | разовая утилита переноса, в сборке не участвует |
 | `tools/import-biographies.php` | разовый перенос 380 биографий из `materials/`, в сборке не участвует |
@@ -713,7 +678,7 @@ composer serve                      # http://localhost:8000 с пересбор�
 | `tools/publish-docs.php` | публикация: `forkgen build --output-dir=docs --clean` → оверлей → `check-paths docs`; `composer publish` |
 | `tools/check-paths.php` | проверка имён в `build/` или `docs/` (`[DIR]`, по умолчанию `build`): только строчная латиница |
 | `var/import-report.md`, `var/portrait-import-report.md` | отчёты последних прогонов (в git не попадают) |
-| `specs/spec.md`, `specs/user-guide.md` | документация ForkGen 1.5.0 |
+| `specs/spec.md`, `specs/user-guide.md` | документация ForkGen 1.2.0 |
 | `specs/url-renames.md` | старые и новые URL рубрик, галерей, биографий и некрологов для редиректов 301 |
 | `specs/legacy-urls.md` | адреса Drupal → заглушки и новые URL |
 | `docs/` | опубликованный снимок сайта для GitHub Pages (ветка `master`, каталог `/docs`); пересобирается `composer publish` |

@@ -83,26 +83,65 @@
         <svg aria-hidden="true"><use href="#i-home"></use></svg>
         Главная
       </a>
-      <a class="site-nav__single" href="/tags/hronika/">Хроника</a>
-      <a class="site-nav__single" href="/tags/publikacii/">Публикации</a>
-      <a class="site-nav__single" href="/tags/reshenija/">Решения</a>
-      <a class="site-nav__single" href="/news/">Лента новостей</a>
-      <a class="site-nav__single" href="/tags/nekrologi/">Некрологи</a>
+
+      <details class="nav-group">
+        <summary>1990–1993</summary>
+        <ul>
+          <li><a href="/tags/hronika/">Хроника</a></li>
+          <li><a href="/tags/publikacii/">Публикации</a></li>
+          <li><a href="/tags/reshenija/">Решения</a></li>
+        </ul>
+      </details>
+
+      <details class="nav-group" open>
+        <summary>Новости</summary>
+        <ul>
+          <li><a href="/news/">Лента новостей</a></li>
+          <li><a href="/tags/nekrologi/">Некрологи</a></li>
+        </ul>
+      </details>
+
       <a class="site-nav__single" href="/bio/">Депутаты</a>
+
       <a class="site-nav__single" href="/tags/knigi/">Книги</a>
-      <a class="site-nav__single" href="/tags/slovo-deputatu/">Слово депутату</a>
-      <a class="site-nav__single" href="/tags/objavlenija/">Объявления</a>
-      <a class="site-nav__single" href="/tags/proekty/">Проекты</a>
-      <a class="site-nav__single" href="/tags/protokoly/">Протоколы</a>
-      <a class="site-nav__single" href="/tags/dokumenty/">Документы</a>
-      <a class="site-nav__single" href="/tags/v-2006/">В 2006 году</a>
-      <a class="site-nav__single" href="/tags/jubilej-2005/">Юбилей 2005</a>
-      <a class="site-nav__single" href="/tags/protokoly-orgkomiteta/">Протоколы оргкомитета</a>
-      <a class="site-nav__single" href="/tags/jubilejnoe-zasedanie-2005/">Юбилейное заседание 2005</a>
-      <a class="site-nav__single" href="/tags/jubilej-2010/">Юбилей 2010</a>
-      <a class="site-nav__single" href="/tags/jubilejnoe-zasedanie-2010/">Юбилейное заседание 2010</a>
-      <a class="site-nav__single" href="/tags/jubilej-2015/">Юбилей 2015</a>
-      <a class="site-nav__single" href="/gallery/">Фото 4 апреля 2005 года</a>
+
+      <details class="nav-group">
+        <summary>Публикации</summary>
+        <ul>
+          <li><a href="/tags/slovo-deputatu/">Слово депутату</a></li>
+        </ul>
+      </details>
+
+      <details class="nav-group">
+        <summary>ВДК</summary>
+        <ul>
+          <li><a href="/tags/objavlenija/">Объявления</a></li>
+          <li><a href="/tags/proekty/">Проекты</a></li>
+          <li><a href="/tags/protokoly/">Протоколы</a></li>
+          <li><a href="/tags/dokumenty/">Документы</a></li>
+        </ul>
+      </details>
+
+      <details class="nav-group">
+        <summary>Встречи и юбилеи</summary>
+        <ul>
+          <li><a href="/tags/v-2006/">В 2006 году</a></li>
+          <li><a href="/tags/jubilej-2005/">Юбилей 2005</a></li>
+          <li><a href="/tags/protokoly-orgkomiteta/">Протоколы оргкомитета</a></li>
+          <li><a href="/tags/jubilejnoe-zasedanie-2005/">Юбилейное заседание 2005</a></li>
+          <li><a href="/tags/jubilej-2010/">Юбилей 2010</a></li>
+          <li><a href="/tags/jubilejnoe-zasedanie-2010/">Юбилейное заседание 2010</a></li>
+          <li><a href="/tags/jubilej-2015/">Юбилей 2015</a></li>
+        </ul>
+      </details>
+
+      <details class="nav-group">
+        <summary>Фотогалереи</summary>
+        <ul>
+          <li><a href="/gallery/">Фото 4 апреля 2005 года</a></li>
+        </ul>
+      </details>
+
       <a class="site-nav__single" href="/about/">О сайте</a>
     </nav>
   </div>
@@ -153,7 +192,7 @@
 <p>После разгона Совета в декабре 1993 года депутаты активно занимались мемориальной и организационно-теоретической деятельностью, в том числе путем регулярно проводили встречи, семинары, конференции и юбилейные заседания. Данный сайт был разработан и поддерживался депутатом С.А.Павловым по поручению Оргкомитета юбилейного заседания 2005 года.</p>
 <p>Материалы на сайт добавлялись с разной интенсивностью до 2018 года. В настоящее время проект остановлен, но хранит документы, посвященные как деятельности Совета, так и активности депутатов в 2005-2018 гг.</p>
 <p>Работа по сбору и публикации материалов, посвященных Ленсовету XXI созыва, продолжается на сайтах <a href="http://russia-xxi.blogspot.ru/">Судьба России в XXI веке</a>, <a href="http://russian-revolution-1989.blogspot.com/">Колбасно-демократическая революция</a>, <a href="http://lensovet21.ru/">Ленсовет-XXI 35 лет спустя</a>.</p>
-<p><em>В 2026 году сайт был технически реорганизован, вычитан, наполнен биографиями всех депутатов (подготовленными в 2005), переверстан по современным стандартам и перенесен со стека php-Drupal в форму статического сайта при помощи генератора статических сайтов <a href="https://github.com/SergeyAPavlov/forkgen-ssg">Форкген-Статик</a>.</em></p>
+<p><em>В 2026 году сайт был технически реорганизован, вычитан, наполнен биографиями всех депутатов (подготовленными в 2005), переверстан по современным стандартам и перенесен со стека php-Drupal в форму статического сайта при помощи генератора статических сайтов Форкген.</em></p>
 </div>
 </article>
 </main>

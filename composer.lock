@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "427020e9b03c66ef88d4d05d32e60c62",
+    "content-hash": "6fcbcaf07e97c6047cbeb4c212f69f5e",
     "packages": [
         {
             "name": "dflydev/dot-access-data",
@@ -484,21 +484,19 @@
         },
         {
             "name": "sergeyapavlov/forkgen",
-            "version": "1.5.0",
+            "version": "1.2.0",
             "dist": {
                 "type": "path",
                 "url": "../forkgen",
-                "reference": "51423b32bf943dd7cccf4db4ff0744de95d8e678"
+                "reference": "93a9efd33fb0a1807fdf372df6dd010e9dcfa416"
             },
             "require": {
                 "league/commonmark": "^2.4",
                 "php": ">=8.1",
-                "sergeyapavlov/php-fork-join": "^0.1",
+                "sergeyapavlov/php-fork-join": "dev-master",
                 "symfony/yaml": "^6.4 || ^7.0"
             },
             "require-dev": {
-                "friendsofphp/php-cs-fixer": "^3.64",
-                "phpstan/phpstan": "^2.0",
                 "phpunit/phpunit": "^10.5"
             },
             "bin": [
@@ -519,15 +517,6 @@
                 "test": [
                     "phpunit"
                 ],
-                "stan": [
-                    "phpstan analyse --no-progress"
-                ],
-                "cs": [
-                    "php-cs-fixer fix --dry-run --diff"
-                ],
-                "cs:fix": [
-                    "php-cs-fixer fix"
-                ],
                 "demo": [
                     "@php bin/forkgen build --config=site/config.php --clean"
                 ]
@@ -542,17 +531,13 @@
                 }
             ],
             "description": "Static site generator that renders pages through fork-join tasks.",
-            "homepage": "https://github.com/SergeyAPavlov/forkgen-ssg",
+            "homepage": "https://github.com/SergeyAPavlov/StaticForkJoinGenerator",
             "keywords": [
                 "fork-join",
                 "site-generator",
                 "ssg",
                 "static-site-generator"
             ],
-            "support": {
-                "issues": "https://github.com/SergeyAPavlov/forkgen-ssg/issues",
-                "source": "https://github.com/SergeyAPavlov/forkgen-ssg"
-            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -564,22 +549,15 @@
             "dist": {
                 "type": "path",
                 "url": "../fj",
-                "reference": "1839671216c3c79dfeb81d8da17aef574d9fb465"
+                "reference": "d77d4ff4deb149a0d3e93847d15bd66b2ab52a26"
             },
             "require": {
                 "php": ">=8.1"
             },
             "require-dev": {
-                "friendsofphp/php-cs-fixer": "^3.64",
-                "phpstan/phpstan": "^2.0",
                 "phpunit/phpunit": "^10.5"
             },
             "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "0.1.x-dev"
-                }
-            },
             "autoload": {
                 "psr-4": {
                     "SergeyAPavlov\\PhpForkJoin\\": "src/"
@@ -594,16 +572,7 @@
             },
             "scripts": {
                 "test": [
-                    "@php vendor/bin/phpunit"
-                ],
-                "stan": [
-                    "@php vendor/bin/phpstan analyse --no-progress"
-                ],
-                "cs": [
-                    "@php vendor/bin/php-cs-fixer fix --dry-run --diff"
-                ],
-                "cs:fix": [
-                    "@php vendor/bin/php-cs-fixer fix"
+                    "phpunit"
                 ]
             },
             "license": [

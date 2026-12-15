@@ -1,7 +1,7 @@
 # ForkGen — user guide
 
 How to build a static site **without changing any code**: the content model, the routing
-schema, templates, configuration and commands. Version 1.0.0. This is a user-facing document;
+schema, templates, configuration and commands. Version 1.5.0. This is a user-facing document;
 the full normative specification is [`spec.md`](spec.md) (in Russian).
 
 ## 1. What it is and what you need
@@ -11,18 +11,23 @@ ForkGen is a static site generator for PHP 8.1+. A `content/` directory tree bec
 (a fork), so a broken template fails only its own page while the others are still written.
 PHP is never executed in templates or content.
 
-Requirements: PHP 8.1+ and Composer. Install the dependencies:
+Requirements: PHP 8.1+ and Composer. Clone the repository and install the dependencies:
 
 ```bash
+git clone https://github.com/SergeyAPavlov/forkgen-ssg.git
+cd forkgen-ssg
 composer install
 ```
 
 ## 2. Commands
 
 ```bash
-php bin/forkgen build [--config=site/config.php] [--clean] [--now=2026-01-01T00:00:00Z]
-php bin/forkgen serve [--config=site/config.php] [--port=8000] [--now=...]
-php bin/forkgen mockups [--config=site/config.php] [--check] [--dry-run] [--force]
+php bin/forkgen build [--config=site/config.php] [--clean] [--no-incremental] [--log=LEVEL]
+        [--output-dir=DIR] [--base-path=PATH] [--url-style=STYLE] [--now=ISO-8601]
+php bin/forkgen serve [--config=site/config.php] [--port=8000] [--log=LEVEL] [--output-dir=DIR]
+        [--url-style=STYLE] [--now=ISO-8601]
+php bin/forkgen mockups [--config=site/config.php] [--check] [--dry-run] [--force] [--log=LEVEL]
+        [--mockups-dir=DIR]
 php bin/forkgen help
 php bin/forkgen --version
 ```
@@ -34,17 +39,30 @@ php bin/forkgen --version
 | `mockups` | compile block templates from the regions of the mockups (specification, section 29) |
 | `--config=PATH` | config file (default `site/config.php`) |
 | `--clean` | wipe `output_dir` and the cache before the build (build only) |
+| `--no-incremental` | rebuild every page, keeping the cache file for a later build (build only) |
+| `--output-dir=DIR` | output directory, overrides `output_dir`, relative to cwd (build and serve) |
+| `--base-path=PATH` | URL prefix of the site, overrides `base_path` (build only) |
+| `--url-style=STYLE` | `absolute`, `relative` or `file`, overrides `url_style` (build and serve) |
 | `--now=VALUE` | freeze "now", ISO-8601, for a reproducible build |
+| `--log=LEVEL` | stderr threshold: `debug`, `info`, `report`, `short`, `notice`, `warning`, `error` or `fail`, overrides `log.level` (build, serve and mockups) |
 | `--port=N` | dev-server port, 1–65535, default 8000 (serve only) |
+| `--mockups-dir=DIR` | mockups directory instead of `mockups_dir`, relative to cwd (mockups only) |
 | `--check` | compare `templates_dir` with the mockups, write nothing (mockups only) |
 | `--dry-run` | print the plan, write nothing (mockups only) |
 | `--force` | write next to files no region produces (mockups only) |
-| `--mockups-dir=DIR` | mockups directory instead of `mockups_dir`, relative to cwd (mockups only) |
 
-The report goes to stdout, errors go to stderr with the `forkgen: ` prefix. Exit codes: `0` —
-everything built, `1` — config/schema/build error (and mockup drift for `mockups --check`),
-`2` — CLI error (unknown command or option, an invalid `--now`/`--port`, an unconfigured
-mockups directory).
+All output of `build`, `serve` and `mockups` — the report and the errors — goes to stderr;
+stdout carries only `help` and `--version`. The report is a set of records with levels
+(section 14): an error is a record with the `forkgen: ` prefix. Exit codes: `0` — everything
+built, `1` — config/schema/build error (and mockup drift for `mockups --check`), `2` — CLI
+error (unknown command or option, an invalid `--now`/`--port`/`--log`, an unconfigured mockups
+directory).
+
+The overrides replace the config keys of the same name before the config is validated, so the
+usual rules apply to them: a combination the config would reject (`--base-path` together with
+`url_style: relative`) is a config error, exit code `1`, while a malformed value is a CLI error,
+exit code `2`. The set is closed — there is no generic `--set` — and `--output-dir` is relative
+to the current directory, not to the config file.
 
 ## 3. A minimal site
 
@@ -110,6 +128,7 @@ The file returns an array. Relative paths are resolved against the directory of 
 
 | Key | Req. | Meaning |
 |---|---|---|
+| `extends` | no | parent config file in the same directory: a file name, not a path |
 | `content_dir` | yes | root of the content tree |
 | `templates_dir` | yes | directory of block templates |
 | `output_dir` | yes | build directory (created) |
@@ -123,6 +142,7 @@ The file returns an array. Relative paths are resolved against the directory of 
 | `sitemap` | no | write `<output>/sitemap.xml`; strict `bool`, default `false` |
 | `languages` | no | language codes; non-empty list, first is the default language |
 | `mockups_dir` | no | mockups directory of the `mockups` command; the build never reads it |
+| `log` | no | logging: stderr threshold `level` (default `report`) and files `files` (path => list of levels), section 14 |
 
 Example (from the demo):
 
@@ -132,16 +152,45 @@ return [
     'templates_dir' => __DIR__ . '/templates',
     'output_dir'    => dirname(__DIR__) . '/build',
     'assets_dir'    => __DIR__ . '/static',
-    'mockups_dir'   => __DIR__ . '/mockups',
     'incremental'   => true,
     'sitemap'       => true,
     'languages'     => ['ru'],
 ];
 ```
 
+The file can be split with `extends`: the key names a parent file **in the same directory** and
+the keys of the child win key by key, so a preview build can reuse the shared settings:
+
+```php
+// site/config.php — a draft build on top of config.common.php
+return [
+    'extends'    => 'config.common.php',
+    'output_dir' => dirname(__DIR__) . '/build-preview',
+];
+```
+
+The same keys can live in `config.yaml` or `config.yml`: the extension picks the format, the
+keys and the messages are identical, and paths are relative to the file either way, so `__DIR__`
+is not needed. A chain may mix the formats, because the extension decides how a file is read:
+
+```yaml
+# site/config.yaml
+content_dir: content
+templates_dir: templates
+output_dir: ../build
+incremental: true
+```
+
 Rules and invariants:
 
 - An unknown key is an error (`Unknown config key "…"`).
+- The extension picks the format: `.php` returns an array, `.yaml`/`.yml` is read strictly
+  (YAML 1.2 booleans: `yes` and `on` stay strings and fail the boolean checks); another
+  extension is an error (`Site config "<file>" must be a .php, .yaml or .yml file.`).
+- `extends` is a file name in the config directory (`sub/base.php` and `base.txt` are errors);
+  chains of any length are allowed and a cycle is an error. The parent is loaded first and the
+  child replaces its keys one by one: lists such as `env` and `languages` are replaced as a
+  whole, not appended.
 - `content_dir` and `templates_dir` must exist; `output_dir` and `cache_dir` are created.
 - `output_dir` must not sit inside the sources, sources must not sit inside `output_dir`,
   sources must not contain each other, and `cache_dir` must not overlap `output_dir` or the
@@ -156,6 +205,10 @@ Rules and invariants:
 - `mockups_dir` is a path like the other directories; its existence is not checked when the
   config is loaded (`build` never reads the mockups), but it must not sit inside
   `output_dir`, `content_dir`, `templates_dir` or `assets_dir`, nor contain them.
+- `log` is a map of `level` (one of the level names, default `report`) and `files` (a map of
+  path => non-empty list of levels). A child config replaces the whole `log` block. A log file
+  must not be inside `output_dir`; unknown keys and unknown levels are errors. Log files from
+  the config are appended to and their directories are created.
 
 ## 5. Content model
 
@@ -273,6 +326,7 @@ no captures: matched segments are not passed into the template (use `dir.*` inst
 | `wrap` | list wrapper template |
 | `empty` | template for an empty list |
 | `separator` | separator between items, default `"\n"` |
+| `where` | `{ field: <field> }`: keeps only the items with a non-empty field (§15) |
 
 `path` forms: `rel`, `../rel`, `/abs`, any with a `[]` suffix (the direct subdirectories).
 `..` is collapsed, escaping the content root is an error. `template` is a name without an
@@ -309,7 +363,10 @@ Spaces inside the braces are allowed (`{{title}}` = `{{ title }}`). `|text` is r
 attributes (`href`, `alt`, `datetime`) and `<title>`. There are no other filters;
 `{{ a|raw }}`, `{{ }}`, `{{ a b }}` are errors. There are no conditions, loops or expressions
 in templates. An unknown name is an error listing what is available. Partials are included
-via `{{ include "partials/site-head" }}` (rendered in a child fork of the page).
+via `{{ include "partials/site-head" }}` (rendered in a child fork of the page); an include has
+no fields of its own and takes no arguments, includes nest up to 16 levels, and a cycle or a
+missing template fails the page — every `.html` template is scanned during validation, so a
+broken include is reported before the build.
 
 ### 7.2 Built-in values (a closed set)
 
@@ -341,6 +398,7 @@ via `{{ include "partials/site-head" }}` (rendered in a child fork of the page).
 | `page.lang_prefix` | `en/` | language URL prefix: `""` or `"<lang>/"` |
 | `page.alternate.<code>` | `/en/blog/` | link to the same page in language `<code>` |
 | `env.<NAME>` | `production` | environment variable from the `env` allowlist |
+| `block.<name>` | `<nav>…</nav>` | HTML of a site block from `blocks` in routes.yaml (§15) |
 | `now` | `2026-12-10T12:34:56Z` | build moment, one value per build |
 
 Times are always ISO-8601 UTC. `now` is one per build and overridden by `--now=…`. `site.*`
@@ -401,7 +459,8 @@ directory.
   is clamped.
 - `repeat: page` — the items of the current pagination page (needs `paginate` on the route).
 
-The operation order is fixed: **collect items → sort → range/page slice → render**. `sort`
+The operation order is fixed: **collect items → `where` filter → sort → range/page slice →
+render**. `sort`
 is a field or `dir.*`, default `dir.name`; `order` is `asc`/`desc`. Numbers compare
 numerically, strings compare naturally without case (`post-2` < `post-10`), ties fall back to
 `dir.name`. A missing sort key is a page error.
@@ -523,19 +582,109 @@ page manually. A failing build is printed and the server keeps running.
 
 ```
 Built 1 of 4 page(s) in 0.005 s (forks: 3, reused: 1).
-  failed /blog/hello/ block #2 "body" (content/blog/hello/body.md): Undefined field "body" ...
+failed /blog/hello/ block #2 "body" (content/blog/hello/body.md): Undefined field "body" ...
+written:
+  / (content)
+  /blog/hello/ (content/blog/hello)
 skipped:
   /drafts/ (no route)
   /about/ (unchanged)
-warnings:
+notices:
   route "/shop/**" matched nothing
 ```
 
+Records have levels, from the least to the most important: `debug`, `info`, `report`, `short`,
+`notice`, `warning`, `error`, `fail`. A record is shown when its level is the threshold or a
+more important one; the threshold is `report` unless `log.level` or `--log=LEVEL` says
+otherwise. So the default build shows the summary (`short`), the failed pages (`error`), the
+`written:` block (`report`) and the notices (`notice`). The `skipped:` block is `info`, so a
+rebuild that reused every page prints one line and needs `--log=info` for the list:
+
+```
+$ php bin/forkgen build --log=info
+Built 0 of 18 page(s) in 0.086 s (forks: 0, reused: 18).
+skipped:
+  / (unchanged)
+  ...
+```
+
+`--log=short` leaves the summary line and the errors, `--log=debug` adds the records of the run
+(`options: …`, `config: read …`, `page /blog/hello/: unchanged, reused`, `write …`,
+`include …`), `--log=fail` leaves only a crash. The threshold never changes the exit code: a
+failed build returns `1` even when `--log=fail` hid its error.
+
+Errors are records of level `error` and start with `forkgen: ` in stderr: `failed …` is one
+record per page, and every difference of `mockups --check` is an `error` record of its own.
+`warning` records are rare failures that do not stop the work (a log file that cannot be
+opened, a broken or foreign cache, a stray template kept by `--force`); `fail` is an unhandled
+exception or a fatal error of PHP.
+
+Log files come from the config and are appended to between runs:
+
+```php
+'log' => [
+    'level' => 'report',
+    'files' => [
+        'var/log/build.log' => ['short', 'error'],
+        'var/log/debug.log' => ['debug'],
+    ],
+],
+```
+
+A file receives exactly the levels it lists — a list, not a threshold. Every line carries its
+own `YYYY-MM-DD HH:MM:SS [level] ` prefix, so `grep '\[error\]' var/log/build.log` finds any
+line of a multi-line block, not only its header. The directories of the files are created; a
+file that cannot be opened is a `warning` on stderr and the build goes on.
+
 Validation collects **all** errors and prints them before the build (code 1); render errors
 belong to the page — it goes into `failed`, the others are written (code 1). `skipped` lists
-the reasons (`no route`, `unchanged`, `uses now`), `warnings` are non-fatal. The full message
+the reasons (`no route`, `unchanged`, `uses now`), `notices` are non-fatal. The full message
 catalog is section 12.3 of the spec.
 
+## 15. Site blocks and the menu
 
+A site block is a named block of the top-level `blocks` map of `routes.yaml`. It renders
+once per page **before** the blocks of the route, and a template inserts the ready HTML as
+`{{ block.<name> }}` (the value works in any template, `include`, wrapper and repeater item).
 
+```yaml
+blocks:
+  menu:
+    path: "/[]"              # directories of the content root ("" is the page directory)
+    repeat: all
+    where: { field: menu }   # only directories with a non-empty "menu" field
+    template: menu-item
+    wrap: site-menu
+    separator: "\n"
 
+routes:
+  - path: /**
+    blocks:
+      - { name: hero, template: page }
+```
+
+```html
+<!-- templates/menu-item.html: the menu field is the label, dir.url is the link -->
+<a href="{{ dir.url }}{{ page.index }}">{{ menu|text }}</a>
+```
+
+```html
+<!-- templates/partials/site-nav.html: insert the block -->
+{{ block.menu }}
+```
+
+- `blocks` is a map "name => block record" of section 6.4 without `name` and `collection`;
+  `repeat: page` is unavailable (a site block has no route). The name may not be reserved;
+  `block` is reserved now too.
+- `where: { field: <field> }` filters the list: an item stays when its directory has the
+  field (the file `menu.md`/`menu.en.md` or a fenced div) and its plain text is not empty.
+  A directory without the field is skipped silently; virtual collection directories have no
+  fields and are skipped too. The filter runs before `sort` and `range`.
+- `path: "/"` is the content root, `path: ""` is the page directory: `path: "/[]"` lists
+  the root directories from any page, a block without `path` is a shared header/footer.
+- A block sees only the blocks defined **above** it; a forward or self reference is an error.
+- Listing collection values without a filter: `path: "/tags[]"` with `{{ dir.url }}`,
+  `{{ dir.value|text }}` and `{{ dir.count }}` in the item template — see section 9.
+- Cache: editing the `menu` field rebuilds the whole site (the menu is on every page),
+  editing `title.md` of a menu directory rebuilds only the page of that title.
+  `sort: dir.mtime` in a site repeater makes pages uncacheable.

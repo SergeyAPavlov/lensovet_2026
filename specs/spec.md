@@ -1,17 +1,13 @@
-# ForkGen 0.2 — спецификация: контент, маршруты, схема
+# ForkGen — спецификация: контент, маршруты, схема
 
-**Статус:** проект решения, до реализации. Реализация по этой спеке — версия `0.2.0`.
-**Область действия:** полностью заменяет текущую модель контента (`site/pages/*.php` и
-`ContentLoader`/`Page` в нынешнем виде). Форк-модель, CLI, коды выхода и формат отчёта
-сохраняются и расширяются.
+**Статус:** реализовано по `1.5.0` — разделы 1–29, 31 и 32 (раздел 0 — принципы); раздел 30 —
+план версии `1.3.0`, не реализован.
+**Область действия:** описывает модель контента, схему маршрутов, шаблоны, конфигурацию,
+CLI и сборку; заменяет модель контента 0.1 (`site/pages/*.php` и `ContentLoader`/`Page`),
+сохраняя форк-модель, CLI, коды выхода и формат отчёта.
 
-Документ внутренний, на русском (как `NOTES.md`); `README.md` остаётся английским и будет
-переписан при реализации.
-
-**Язык.** Все диалоги по проекту ведутся на русском: вопросы, обсуждения и итоговые
-сообщения по работе, как и этот документ. Правило не касается кода и сообщений самой
-программы — исходники, тесты, отчёт CLI и ошибки остаются английскими (каталог сообщений —
-§12.3), как и `README.md`.
+**Язык.** Документ на русском; `README.md`, английские версии гайдов, код, тесты и
+сообщения программы — на английском (каталог сообщений — §12.3).
 
 ## 0. Принципы
 
@@ -75,6 +71,10 @@ return [
     'url_style'     => 'absolute',                 // опционально: absolute | relative | file (22.3)
     'sitemap'       => true,                       // опционально: писать sitemap.xml (24.3)
     'languages'     => ['ru', 'en'],               // опционально: языковые версии, первый код — язык по умолчанию (27.2)
+    'log'           => [                           // опционально: уровни логирования (31.3)
+        'level' => 'report',
+        'files' => ['var/log/build.log' => ['short', 'error']],
+    ],
 ];
 ```
 
@@ -94,6 +94,10 @@ base_path: /my-site/
 url_style: absolute
 sitemap: true
 languages: [ru, en]
+log:
+  level: report
+  files:
+    var/log/build.log: [short, error]
 ```
 
 | Ключ | Обяз. | Смысл |
@@ -112,6 +116,7 @@ languages: [ru, en]
 | `sitemap` | нет | писать `<output>/sitemap.xml`; строго `bool`, по умолчанию `false` (24.3) |
 | `languages` | нет | коды языковых версий; непустой список, первый код — язык по умолчанию (27.2) |
 | `mockups_dir` | нет | каталог мокапов для компилятора шаблонов (29.2); сборка его не читает |
+| `log` | нет | уровни логирования (1.4): порог stderr `level` (по умолчанию `report`) и лог-файлы `files` — map «путь => список уровней» (31.3) |
 
 Правила:
 
@@ -142,6 +147,12 @@ languages: [ru, en]
   (`routes_file`, `cache_dir`) считаются от каталога входного файла. Неизвестный ключ
   отвергается в каждом файле и называет файл, где он написан; ошибки значений называют
   входной файл.
+- `log` (1.4) — необязательный блок из двух ключей: `level` (имя уровня §31.2, по умолчанию
+  `report`) и `files` (map «путь к файлу => непустой список уровней»; это список, а не порог).
+  Пути резолвятся от каталога конфига, как все остальные; ребёнок в цепочке `extends` заменяет
+  блок `log` целиком, как и любой другой ключ. Неизвестный уровень, неизвестный ключ блока или
+  файл внутри `output_dir` — ошибка конфига (§12.3): `--clean` не должен удалять лог, а `serve` —
+  раздавать его (31.3).
 - Обязательные каталоги должны существовать: `content_dir`, `templates_dir`.
   `output_dir` и `cache_dir` создаются.
 - `incremental` должен быть настоящим `bool`: строка `"yes"` — ошибка
@@ -281,6 +292,12 @@ vars:
   author:
     name: Sergey
 
+blocks:
+  menu:
+    path: "/[]"
+    where: { field: menu }
+    template: menu-item
+
 routes:
   - path: /
     blocks:
@@ -290,6 +307,9 @@ routes:
 
 - `vars` — необязательный map. Вложенные map допустимы и «расплющиваются» точками:
   `site.author.name`. Листья — `string`, `int`, `bool`, `float`; списки и `null` — ошибка.
+- `blocks` — необязательный map сайтовых блоков (§32): ключ — имя блока, значение — запись
+  блока (§5.1) без `name` и `collection`. Блок рендерится на каждой странице и доступен как
+  `{{ block.<name> }}`; `where` (§32) оставляет в списке только отмеченные каталоги.
 - `routes` — обязательный непустой список записей.
 - Записи `routes` и `blocks` — только map; скалярная запись (`- head`) — ошибка.
 - Неизвестный ключ на любом уровне — ошибка: `Unknown key "templete" in block "head"
@@ -355,12 +375,13 @@ routes:
 | `wrap` | string | нет | шаблон-обёртка списка |
 | `empty` | string | нет | шаблон для пустого списка |
 | `separator` | string | нет | разделитель между элементами, по умолчанию `"\n"` |
+| `where` | map | нет | `{ field: <поле> }`: в списке остаются элементы с непустым полем (§32) |
 
 ### 5.2 `name`
 
 - Уникально в пределах роута: `Duplicate block name "head" in route "/blog/**"`.
 - Подчиняется правилам имени поля (6.1) и не может быть зарезервированным:
-  `site`, `dir`, `env`, `now`, `item`, `page`.
+  `site`, `dir`, `env`, `now`, `item`, `page`, `block`.
 - Если `template` не задан, `name` — это имя поля, значение которого рендерится блоком
   (см. 6): `- name: intro` в каталоге `content/about` рендерит поле `intro`.
 
@@ -372,6 +393,8 @@ routes:
 - **База относительных путей — всегда каталог страницы**, даже для повторяемого блока;
   понятия «текущий каталог элемента» для путей не существует.
 - `..` сворачивается; выход за корень контента — ошибка валидации.
+- `""` — каталог страницы, `"/"` — корень контента: два разных адреса. Поэтому сайтовый
+  блок с `path: "/[]"` перечисляет каталоги корня с любой страницы (§32).
 - `[]` — только в конце пути и только для каталогов: элементы списка — непосредственные
   подкаталоги (не рекурсивно), служебные `_`/`.`-каталоги исключены.
 - Блок всегда указывает на каталог, не на файл.
@@ -392,7 +415,9 @@ routes:
 
 - `repeat` без `[]` в `path` → ошибка `repeat requires a list path ("[]")`.
 - `path` с `[]` без `repeat` → эквивалент `repeat: all`.
-- `sort`, `order`, `wrap`, `empty`, `separator` без `repeat` → ошибка.
+- `sort`, `order`, `wrap`, `empty`, `separator`, `where` без `repeat` → ошибка.
+- `where` — map с единственным ключом `field`; значение — имя поля по 6.1, не
+  зарезервированное: `where: { field: menu }` (§32).
 - `repeat` — только `all`, `range[x:y]` (9.2) или `page` (19.1); иное — ошибка.
 - `repeat: page` требует `paginate` у роута, а `paginate` — ровно один блок
   `repeat: page` (19.1); `range` и `page` взаимоисключающие, потому что `repeat`
@@ -430,7 +455,7 @@ routes:
   `-`, `_`. Точка запрещена:
   составной адресации в 0.2 нет.
 - Зарезервированы (не могут быть полями, файлы с такими именами — ошибка):
-  `site`, `dir`, `env`, `now`, `item`, `page`.
+  `site`, `dir`, `env`, `now`, `item`, `page`, `block` (`block` — префикс сайтовых блоков, §32).
 - В шаблоне обёртки рендерер добавляет `items` и `count`; одноимённые поля страницы
   в этом контексте **затеняются** (это документировано, не ошибка).
 - Одинаковое имя поля и имени блока без шаблона — норма: блок просто рендерит поле.
@@ -455,7 +480,7 @@ routes:
 **`.md`** — CommonMark с GFM-набором:
 
 - таблицы, `~~зачёркнутый~~`, автолинки;
-- `html_input: allow` — сырой HTML в Markdown сохраняется (сайт автора, доверяем);
+- `html_input: allow` — сырой HTML в Markdown сохраняется (контент сайта считается доверенным);
 - fenced div-ы извлекаются как поля (6.4) и остаются в общем потоке как элементы.
 
 **`.html`** — байт в байт, без обработки.
@@ -536,7 +561,9 @@ routes:
 | обёртки (`wrap`) | каталог страницы | `items`, `count` |
 | пустого списка (`empty`) | каталог страницы | `count` = 0 |
 
-`page.dir.*` доступно во всех контекстах и всегда указывает на страницу.
+`page.dir.*` доступно во всех контекстах и всегда указывает на страницу. `block.<name>`
+сайтового блока (§32) тоже доступно в любом контексте, включая `include`, элемент
+повторителя, `wrap` и `empty`; сам сайтовый блок видит только блоки, объявленные выше него.
 
 ### 7.4 Падение блока
 
@@ -576,6 +603,7 @@ routes:
 | `page.lang_prefix` | `en/` | префикс языка страницы в URL: `""` на языке по умолчанию, `"<lang>/"` на версии; не конвертируется по `url_style` (27.7) |
 | `page.alternate.<code>` | `/en/blog/` | ссылка на ту же страницу в языке `<code>`; пустая строка, если версии нет (27.7) |
 | `env.<NAME>` | `production` | переменные окружения из allowlist `env` конфига |
+| `block.<name>` | `<nav>…</nav>` | HTML сайтового блока из `blocks` routes.yaml (§32) |
 | `now` | `2026-12-10T12:34:56Z` | момент начала сборки, одно значение на сборку |
 
 Правила:
@@ -629,6 +657,12 @@ routes:
   `{{ page.base }}{{ page.lang_prefix }}about/{{ page.index }}` ведёт в тот же язык в любом
   режиме адресации (27.7, 27.11). `languages` для него не обязателен: без языков префикса
   нет, и пустая строка — законный ответ, а не битый атрибут.
+- `block.<name>` — HTML сайтового блока, уже отрендеренного для страницы (§32): значение
+  вставляется как HTML, в атрибутах — `|text`. Неизвестное имя — ошибка
+  `Undefined site block "block.nope" (known: block.menu).`; без `blocks` в схеме —
+  `Undefined site block "block.menu" (routes.yaml defines no site blocks).` Ссылка вперёд
+  или на себя — `Site block "foot" is not available here: a site block sees only the ones
+  defined above it.` (блоки рендерятся в порядке карты).
 - У языковой версии `dir.*` и `page.dir.*` — это её собственный адрес: `dir.path`
   у `/en/blog` — `/en/blog`, `dir.name` — имя зеркалируемого каталога (`blog`, у `/en` —
   пустая строка), `dir.mtime` — время каталога-источника, а не зеркала (§27.4). Поэтому
@@ -659,8 +693,13 @@ routes:
 - `repeat: page` — элементы текущей страницы пагинации (19.1): коллекция делится
   на срезы по `per_page` после сортировки; `item.index` и `item.count` локальны
   странице, как и для `range`.
-- Порядок операций жёсткий: **сбор элементов → сортировка → `range` или срез страницы →
-  рендер**. Иначе `range[1:5]` брал бы произвольные пять до сортировки.
+- Порядок операций жёсткий: **сбор элементов → фильтр `where` (§32) → сортировка →
+  `range` или срез страницы → рендер**. Иначе `range[1:5]` брал бы произвольные пять до
+  сортировки, а отфильтрованный элемент занимал бы слот `range` или пагинации.
+- `where` оставляет элемент, только если у его каталога есть поле `where.field` (в языке
+  страницы; fenced div считается полем, 6.4) и его plain text не пуст. Каталог без поля
+  молча пропускается; виртуальные каталоги значений (§26.5) полей не имеют и тоже
+  пропускаются, поэтому `where` по ним даёт пустой список.
 
 ### 9.3 `sort` и `order`
 
@@ -780,27 +819,40 @@ routes:
 
 ```
 Built 1 of 4 page(s) in 0.005 s (forks: 3, reused: 1).
-  failed /blog/hello/ block #2 "body" (content/blog/hello/body.md): Undefined field "body" ...
-  failed /blog/bye/ block #1 "posts" wrapper (templates/post-list.html): Template "post-list" was not found.
+failed /blog/hello/ block #2 "body" (content/blog/hello/body.md): Undefined field "body" ...
+failed /blog/bye/ block #1 "posts" wrapper (templates/post-list.html): Template "post-list" was not found.
+written:
+  / (content)
+  /blog/hello/ (content/blog/hello)
 skipped:
   /drafts/ (no route)
   /about/ (unchanged)
-warnings:
+notices:
   route "/shop/**" matched nothing
 ```
 
+- Отчёт состоит из записей с уровнями (§31.2): сводка `Built …` — `short`, каждая строка
+  `failed …` — отдельная запись `error`, блоки `written:` — `report`, `skipped:` — `info`,
+  `notices:` — `notice`. Весь отчёт идёт в stderr; stdout у `build` пуст (§13).
+- По умолчанию (порог `report`, §31.2) видны сводка, `failed …`, блок `written:` и блок
+  `notices:`. Блок `skipped:` появляется при `--log=info` (или `log.level: info`), отладочные
+  записи — при `debug` (§31.4), одна строка сводки с ошибками — при `short`.
+- `written:` — по строке `  <page> (<source>)` на каждую записанную страницу; источник — каталог
+  контента страницы, как у `failed`, и опускается, если неизвестен.
 - `block #N` — номер с 1 в порядке списка; имя блока в кавычках.
 - Для элемента повторителя добавляется `item "/blog/bye"`:
   `failed /blog/ block #3 "posts" item "/blog/bye" (content/blog/bye/body.md): …`
 - Для обёртки — `wrapper (templates/<name>.html)`, для пустого списка — `empty (...)`.
 - Источник — файл поля, файл шаблона или путь каталога; если источник неизвестен,
   скобки опускаются.
-- `reused: N` печатается в `summary()` только при `incremental: true` — это число страниц,
-  взятых из кэша (19.3); без инкрементальной сборки формат не меняется.
+- `reused: N` печатается в сводке только при `incremental: true` — это число страниц, взятых
+  из кэша (19.3); без инкрементальной сборки формат не меняется.
 - Причины в `skipped`: `no route` (каталог без роута), `unchanged` (страница из кэша),
   `uses now` (страница читает момент сборки и потому никогда не кэшируется).
-- `skipped` и `warnings` печатаются только при непустом списке.
-- Секции разделяются строками без отступа, как в примере.
+- `written`, `skipped` и `notices` печатаются только при непустом списке.
+- Секции разделяются строками без отступа, как в примере. `failed …` не имеет отступа: это
+  отдельная запись `error`, и в stderr перед её первой строкой стоит префикс `forkgen: `
+  (`forkgen: failed /blog/hello/ …`).
 - Путь страницы — URL с хвостовым `/` (`/blog/hello/`), номер блока — с 1.
 - Для ошибки без контекста блока источник — каталог страницы (`content/blog/hello`);
   для блока с шаблоном — файл шаблона, для блока-поля — файл поля.
@@ -862,7 +914,7 @@ warnings:
 | побег из корня | `Block "x" in route "/blog/**": path "../.." escapes the content root.` |
 | коллизия выхода | `Output collision: "<path>" is already written by a page.` |
 | неверный `--now` | `Invalid --now value "<value>", expected ISO-8601 like "2026-01-01T00:00:00Z".` |
-| неизвестная опция | `Unknown option "--verbose".` |
+| неизвестная опция | `Unknown option "--silent".` |
 | лишний аргумент | `Unexpected argument "build".` |
 | опция без значения | `Option "--config" requires a value.` |
 | флаг со значением | `Option "--clean" does not take a value.` |
@@ -872,6 +924,19 @@ warnings:
 | `page_file` с `paginate` | `Route "/blog": "page_file" cannot be combined with "paginate" (a paginated route writes one directory per page).` |
 | две страницы в одном файле | `Output collision: "404.html" is written by the pages of "/about" and "/not-found".` |
 | `sitemap` не bool | `Site config "<file>" requires a boolean "sitemap".` |
+| `log` не map | `Site config "<file>" requires a map "log".` |
+| неизвестный ключ блока `log` | `Unknown config key "log.levels" in "<file>".` |
+| `log.level` не строка | `Site config "<file>" requires a string "log.level".` |
+| неизвестный `log.level` | `Unknown "log.level" "verbos" (known: debug, info, report, short, notice, warning, error, fail).` |
+| `log.files` не map | `Site config "<file>" requires a map "log.files" with a list of levels per file.` |
+| пустой или не-список уровней файла | `Site config "<file>" requires a non-empty list of levels for "log.files" entry "logs/run.log".` |
+| неизвестный уровень лог-файла | `Unknown log level "verbos" for "logs/run.log" (known: debug, info, report, short, notice, warning, error, fail).` |
+| лог-файл внутри `output_dir` | `Log file "<path>" must not be inside output_dir.` |
+| лог-файл не открылся (`warning`) | `Cannot open log file "<path>".` |
+| каталог лог-файла не создался (`warning`) | `Cannot create the directory of log file "<path>".` |
+| неверный `--log` | `Invalid --log value "verbos", expected one of: debug, info, report, short, notice, warning, error, fail.` |
+| непойманное исключение (`fail`) | `Unhandled <Class>: <message> in "<file>" (line N).` |
+| фатальная ошибка PHP (`fail`) | `Fatal error: <message> in "<file>" (line N).` |
 | `sitemap` без `base_url` | `Config "sitemap" requires "base_url" in vars.` |
 | `page.url` без `base_url` | `Built-in value "page.url" requires "base_url" in vars.` |
 | `page.url` с относительным `base_url` | `Variable "base_url" must be an absolute URL (http:// or https://), "example.test" given.` |
@@ -933,22 +998,46 @@ warnings:
 | нет шаблона (`--check`) | `missing "<file>" (region "<region>" of "<mockup>")` |
 | шаблон расходится (`--check`) | `differs "<file>" (region "<region>" of "<mockup>")` |
 | лишний шаблон (`--check`) | `unexpected "<file>" (no region of "<mockup>" produces it)` |
+| `blocks` не map | `Schema "<file>": "blocks" must be a map.` |
+| имя сайтового блока зарезервировано | `Site block name "site" is reserved in "<file>".` |
+| плохое имя сайтового блока | `Invalid site block name "Menu" in "<file>".` |
+| сайтовый блок не map | `Site block "menu" in "<file>" must be a map.` |
+| неизвестный ключ сайтового блока | `Unknown key "collection" in site block "menu".` |
+| `name` или `block` зарезервированы | `Block name "block" is reserved in route "/".` |
+| `repeat: page` в сайтовом блоке | `Site block "posts": "repeat: page" is not available in a site block (a site block has no route).` |
+| `where` не map или без `field` | `Site block "menu": "where" must be a map with a single "field" key.` |
+| неизвестный ключ `where` | `Unknown key "equals" in "where" of site block "menu".` |
+| `where.field` не строка | `Site block "menu": "where.field" must be a non-empty string.` |
+| `where.field` зарезервировано или не по правилам | `Filter field "site" is not supported in site block "menu".` |
+| `where` без `repeat` | `Site block "menu": "where" requires a repeat block.` |
+| побег из корня в сайтовом блоке | `Site block "menu": path "../.." escapes the content root.` |
+| неизвестный `block.<name>` | `Undefined site block "block.nope" (known: block.menu).` |
+| `block.<name>` без `blocks` в схеме | `Undefined site block "block.menu" (routes.yaml defines no site blocks).` |
+| ссылка сайтового блока вперёд или на себя | `Site block "foot" is not available here: a site block sees only the ones defined above it.` |
 
 ## 13. Команды CLI
 
 ```bash
-php bin/forkgen build [--config=site/config.php] [--clean] [--no-incremental]
+php bin/forkgen build [--config=site/config.php] [--clean] [--no-incremental] [--log=LEVEL]
                       [--output-dir=DIR] [--base-path=PATH] [--url-style=STYLE]
                       [--now=2026-01-01T00:00:00Z]
-php bin/forkgen serve [--config=site/config.php] [--port=8000] [--output-dir=DIR]
-                      [--url-style=STYLE] [--now=2026-01-01T00:00:00Z]
+php bin/forkgen serve [--config=site/config.php] [--port=8000] [--log=LEVEL]
+                      [--output-dir=DIR] [--url-style=STYLE] [--now=2026-01-01T00:00:00Z]
 php bin/forkgen mockups [--config=site/config.php] [--check] [--dry-run] [--force]
-                        [--mockups-dir=DIR]
+                        [--log=LEVEL] [--mockups-dir=DIR]
 php bin/forkgen help
 php bin/forkgen --version
 ```
 
-- Отчёт печатается в stdout; ошибки валидации и CLI — в stderr с префиксом `forkgen: `.
+- Весь вывод `build`, `serve` и `mockups` — отчёты и ошибки — идёт в stderr; stdout несут
+  только `help` и `--version`. Отчёт состоит из записей с уровнями, ошибки — записи `error`
+  с префиксом `forkgen: ` перед первой строкой (§31.2).
+- `--log=LEVEL` (1.4) — порог stderr: `debug`, `info`, `report`, `short`, `notice`, `warning`,
+  `error` или `fail`. Опция общая для трёх команд и переопределяет только `log.level` конфига;
+  списки лог-файлов `log.files` она не трогает. Значение проверяется до чтения конфига: иное —
+  код 2, `Invalid --log value "verbos", expected one of: debug, info, report, short, notice, warning, error, fail.`
+  Опций `--quiet` и `--verbose` нет: порог задаёт `--log=LEVEL`. Порог не меняет код выхода:
+  `--log=fail` на упавшей сборке возвращает `1` с пустым stderr.
 - Коды выхода: `0` — всё собрано, `1` — ошибка конфига/схемы/сборки или расхождение мокапов
   (§29.6), `2` — ошибка CLI (неизвестная команда или опция, неожиданный аргумент).
 - `--now` принимает только ISO-8601 (`Y-m-d\TH:i:sZ` или с `+hh:mm`); иное — код 2.
@@ -963,19 +1052,21 @@ php bin/forkgen --version
   (код 1): `--base-path=/docs/` при `url_style: relative` даёт
   `"base_path" requires "url_style: absolute"`. Набор закрытый: общего `--set` нет, иначе
   опечатка дошла бы до конфига молча, а «правильно разобранное» значение могло бы не пройти
-  проверку.
+  проверку. `--log` (1.4) — не переопределение конфига, а порог вывода: он не подставляется в
+  данные и разрешён во всех трёх командах (§31.3).
 - `--output-dir` считается от текущего каталога, а не от каталога конфига (тот считается
   от файла, §2): значение делается абсолютным до подстановки, иначе один и тот же запуск
   означал бы разные деревья из разных каталогов.
 - `--base-path` и `--no-incremental` — только у `build`, `--output-dir` и `--url-style` — у
-  `build` и `serve` (они меняют то, что раздаётся); чужая для команды опция — код 2.
+  `build` и `serve` (они меняют то, что раздаётся), `--log` — у всех трёх команд; чужая для
+  команды опция — код 2.
 - Синтаксис значения — CLI-ошибка (код 2), а не ошибка конфига: `Invalid --base-path value
   "/a//b/": "//" is not allowed.` (то же правило и текст, что у `basePathProblem` из §2) и
   `Invalid --url-style value "deep", expected absolute, relative or file.`
 - `--no-incremental` собирает все страницы, но кэш не читает и не удаляет: отчёт без
   `reused`, а следующий обычный запуск снова находит записи (19.3).
 - `mockups` — отдельная команда, а не фаза `build` (§29.6): она пишет в `templates_dir`, то
-  есть в источник, и запускается по решению автора, а не при каждой сборке. Набор опций
+  есть в источник, и запускается явной командой, а не при каждой сборке. Набор опций
   закрытый: `--check` (проверка без записи), `--dry-run` (план без записи), `--force`
   (писать поверх чужих файлов в каталоге мокапа) и `--mockups-dir=DIR` (переопределение
   ключа, резолвится от текущего каталога, как `--output-dir`). Опции `build` и `serve` для
@@ -991,24 +1082,24 @@ php bin/forkgen --version
 | `php` | `>=8.1` | без изменений |
 | `league/commonmark` | `^2.4` | Markdown, GFM-расширения |
 | `symfony/yaml` | `^6.4 \|\| ^7.0` | чтение схемы (6.4 — для PHP 8.1) |
-| `sergeyapavlov/php-fork-join` | `dev-master` | без изменений |
+| `sergeyapavlov/php-fork-join` | `^0.1` | Packagist, форки страниц и партиалов |
 
-- Версия проекта — `1.2.0`. Источники: `Application::VERSION`, `version` в `composer.json`
-  и README; совпадение `Application::VERSION` с `composer.json` проверяет тест
-  `ApplicationTest::testVersionMatchesComposerJson`, поэтому при релизе правятся все три места.
-- Новые зависимости ставятся через прокси (`https_proxy=http://127.0.0.1:10809`),
-  версии фиксируются в `composer.lock`.
+- Версия проекта — `1.5.0`. Источники: `Application::VERSION`, `version` в `composer.json`,
+  README и шапки гайдов; совпадение `Application::VERSION` с `composer.json` проверяет тест
+  `ApplicationTest::testVersionMatchesComposerJson`, поэтому при релизе правятся все места.
+- Новые зависимости ставятся через Composer, версии фиксируются в `composer.lock`.
 - `config.platform.php = "8.1.0"` — lock резолвится под минимальный поддерживаемый PHP, а не
-  под машину автора: без пина `composer install` на 8.1 падает на `symfony/yaml 7.4` (нужен
-  8.2) и `nette/utils 4.1`, хотя `require` обещает `>=8.1`. Совпадение пина с `require.php`
-  проверяет тест `ApplicationTest::testComposerPlatformPinsTheLowestSupportedPhp`; при подъёме
-  минимума правятся оба места.
+  под конкретную машину: без пина `composer install` на 8.1 падает на `symfony/yaml 7.4`
+  (нужен 8.2) и `nette/utils 4.1`, хотя `require` обещает `>=8.1`. Совпадение пина с
+  `require.php` проверяет тест `ApplicationTest::testComposerPlatformPinsTheLowestSupportedPhp`;
+  при подъёме минимума правятся оба места.
 - Полный прогон на минимальном PHP — **перед минорным и мажорным релизом**, не перед каждым
-  коммитом: локальный PHP автора — 8.3, поэтому 8.1 запускается отдельным бинарём
-  (`C:\pvm\php8.1\php.exe vendor\bin\phpunit`, тот же набор, ~13 с). Между релизами
-  достаточно обычного `composer test`; пин `config.platform` уже гарантирует, что lock
-  ставится на 8.1, а прогон ловит то, что 8.3 прощает (синтаксис, новые функции, требования
-  обновлённых пакетов). Результат прогона (версия PHP и число тестов) фиксируется в NOTES.md.
+  коммитом: локальный PHP может быть новее (например, 8.3), поэтому 8.1 запускается
+  отдельным бинарём (`php8.1 vendor/bin/phpunit`, тот же набор). Между релизами достаточно
+  обычного `composer test`; пин `config.platform` уже гарантирует, что lock ставится на 8.1,
+  а прогон ловит то, что 8.3 прощает (синтаксис, новые функции, требования обновлённых
+  пакетов). В CI тот же набор идёт на PHP 8.1–8.4. Результат прогона (версия PHP и число
+  тестов) указывается в описании релиза.
 
 ## 15. Демо-сайт (полный пример)
 
@@ -1024,8 +1115,10 @@ site/
     about/
       title.md                # О проекте
       body.md
+      menu.md                 # О проекте — метка пункта меню (32)
     blog/
       title.md                # Блог
+      menu.md                 # Блог
       hello/
         title.md              # Привет, fork-join
         date.md               # 2026-01-15
@@ -1053,6 +1146,7 @@ site/
     tags/
       title.md                # Теги (индекс значений, 26.9)
       body.md
+      menu.md                 # Теги
     _drafts/
       future/
         title.md
@@ -1076,6 +1170,8 @@ site/
     value-list.html
     feed.html
     feed-item.html
+    site-menu.html            # обёртка сайтового блока menu (32)
+    menu-item.html            # пункт меню: dir.url + menu|text
     partials/
       site-head.html
       site-foot.html
@@ -1125,6 +1221,15 @@ collections:
     source: /blog/*
     field: date
     group: month             # 2026-01, 2025-12
+
+blocks:                      # сайтовые блоки (32): меню на каждой странице
+  menu:
+    path: "/[]"              # каталоги корня контента
+    repeat: all
+    where: { field: menu }   # только каталоги с "menu.md"
+    template: menu-item
+    wrap: site-menu
+    separator: "\n"
 
 routes:
   - path: /
@@ -1205,11 +1310,14 @@ routes:
         separator: "\n"
 ```
 
-Блоки называют только контент: `<!doctype>`, `<head>`, навигация и `</html>` живут
-в партиалах, которые подключают сами шаблоны (`{{ include "partials/site-head" }}`,
-19.2), поэтому маршрут `/about` не перечисляет `head`/`foot`. Роут со `collection`
-(§26.4) не матчит каталоги: его страницы строит индекс значений, поэтому `/tags/*`
-не отнимает `/tags/` у индекса и не мешает ни одному реальному каталогу блога.
+Блоки называют только контент: `<!doctype>`, `<head>` и `</html>` живут в партиалах,
+которые подключают сами шаблоны (`{{ include "partials/site-head" }}`, 19.2), поэтому
+маршрут `/about` не перечисляет `head`/`foot`. Меню — сайтовый блок `menu` (§32):
+каталоги корня с полем `menu` (`about`, `blog`, `tags`) дают пункты, `feed` и `not-found`
+без `menu.md` в меню не попадают, а партиал `site-nav` вставляет `{{ block.menu }}`.
+Роут со `collection` (§26.4) не матчит каталоги: его страницы строит индекс значений,
+поэтому `/tags/*` не отнимает `/tags/` у индекса и не мешает ни одному реальному
+каталогу блога.
 
 Шаблоны:
 
@@ -1234,13 +1342,21 @@ routes:
 ```
 
 ```html
-<!-- templates/partials/site-nav.html -->
+<!-- templates/site-menu.html: обёртка сайтового блока menu (32) -->
 <nav class="site-nav">
 <a href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">Главная</a>
-<a href="{{ page.base }}{{ page.lang_prefix }}about/{{ page.index }}">О проекте</a>
-<a href="{{ page.base }}{{ page.lang_prefix }}blog/{{ page.index }}">Блог</a>
-<a href="{{ page.base }}{{ page.lang_prefix }}tags/{{ page.index }}">Теги</a>
+{{ items }}
 </nav>
+```
+
+```html
+<!-- templates/menu-item.html: пункт меню; метка — поле menu каталога -->
+<a href="{{ dir.url }}{{ page.index }}">{{ menu|text }}</a>
+```
+
+```html
+<!-- templates/partials/site-nav.html: партиал только вставляет сайтовый блок -->
+{{ block.menu }}
 ```
 
 ```html
@@ -1418,7 +1534,7 @@ routes:
 5. **Поля.** `FieldResolver`: встроенные, файлы, div-ы, кэш, сообщения об ошибках.
 6. **Рендер.** `TemplateRenderer` (плейсхолдеры, `|text`, `\{{`), рендер блока,
    повторителя, `wrap`/`empty`/`separator`.
-7. **Сборка.** Форки по страницам, отчёт с `skipped`/`warnings`, копирование ассетов,
+7. **Сборка.** Форки по страницам, отчёт с `skipped`/`notices`, копирование ассетов,
    `--now`.
 8. **Демо и документация.** Новый `site/`, README на английском, этот документ
    поддерживается в актуальном состоянии.
@@ -1562,8 +1678,15 @@ routes:
   ключ записи — путь файла от `content_dir` с `/`, значение — размер, mtime и имена.
   Это кэш диагностики: ключи страниц он не заменяет и не меняет, без `incremental` файла
   по-прежнему нет, а `--clean` удаляет его вместе со страницами.
-- Отчёт: `(reused: N)` в `summary()`, причины пропуска — в секции `skipped`
-  (`unchanged`, `uses now`).
+- Отчёт: `(reused: N)` в сводке, причины пропуска — в блоке `skipped`
+  (`unchanged`, `uses now`); блок — уровня `info` (§31.2), поэтому в обычном выводе видны
+  только счётчик и `written:`.
+- С 1.5 в набор входят сайтовые блоки (§32): их шаблоны (с include-цепочкой) и поля,
+  которые они могут прочитать, — `where.field`, ключ `sort` и поля, названные шаблоном
+  элемента (или поле блочного блока), — у каждого каталога-кандидата. Поэтому правка
+  `menu.md` пересобирает весь сайт, а правка `title.md` каталога из меню — только страницу
+  этого заголовка; имя поля без файла считается возможным fenced div, и тогда в материал
+  входят все markdown-поля каталога (§6.4). Версия материала — 7.
 - Тесты: повторная сборка без изменений (0 записей, `reused: N`), правка одного
   `title.md` пересобирает только его страницу, правка шаблона — все страницы с ним,
   правка `routes.yaml`, `--clean`, правка `tags.md` записи (страницы двух значений
@@ -1572,7 +1695,7 @@ routes:
 ### 19.4 Документация и релиз
 
 - README: коллекции и пагинация, include, инкрементальная сборка, новые ключи конфига.
-- `specs/spec.md`: разделы 4, 5, 8, 9, 10, 12, 13, 14, 15 обновляются по мере этапов;
+- `docs/spec.md`: разделы 4, 5, 8, 9, 10, 12, 13, 14, 15 обновляются по мере этапов;
   этот раздел фиксирует границы работ.
 - Версия `0.3.0` — `Application::VERSION`, `composer.json`, README (совпадение проверяет
   тест, см. 14).
@@ -1788,7 +1911,8 @@ CSS. README, §15 и демо обновлены; версия `0.4.0`.
 ### 23.1 Команда
 
 ```bash
-php bin/forkgen serve [--config=site/config.php] [--port=8000] [--now=2026-01-01T00:00:00Z]
+php bin/forkgen serve [--config=site/config.php] [--port=8000] [--log=LEVEL]
+                      [--output-dir=DIR] [--url-style=STYLE] [--now=2026-01-01T00:00:00Z]
 ```
 
 - `serve` собирает сайт, запускает `php -S 127.0.0.1:<port> -t <output_dir>` дочерним
@@ -1802,8 +1926,10 @@ php bin/forkgen serve [--config=site/config.php] [--port=8000] [--now=2026-01-01
   иначе страницы с `now` менялись бы на каждой пересборке.
 - `--config` по умолчанию `site/config.php`; сервер слушает только `127.0.0.1`.
 - Логи запросов `php -S` не печатаются: они пишутся во временный файл и показываются хвостом,
-  только если сервер неожиданно завершился. Отчёт пересборки идёт в stdout с меткой времени
-  `[HH:MM:SS]`, ошибки — в stderr с префиксом `forkgen: `.
+  только если сервер неожиданно завершился (хвост — отдельная запись `error`, §31.4). Отчёт и
+  ошибки идут в stderr: не-ошибочные записи (`serving …`, `changed: …`, записи отчёта) получают
+  метку времени `[HH:MM:SS] ` перед первой строкой, ошибки — префикс `forkgen: ` без метки;
+  порог и лог-файлы — те же, что у `build` (`--log`, `log.level`, `log.files`, §31.2–31.3).
 
 ### 23.2 Что наблюдается
 
@@ -1838,7 +1964,8 @@ php bin/forkgen serve [--config=site/config.php] [--port=8000] [--now=2026-01-01
   поэтому `serve` создаёт `var/cache.json`, даже если в конфиге `incremental: false`.
 - Отдельных правил у `serve` нет: правится одна страница — пересобираются она и страницы,
   которые её читают (повторители, include); отчёт печатает `changed: <путь>` и
-  `Built 5 of 12 page(s) … (reused: 7)`.
+  `Built 5 of 12 page(s) … (reused: 7)`. Отчёт пересборки подчиняется порогу так же, как отчёт
+  `build`: по умолчанию в нём нет блока `skipped:` с `(unchanged)` (§31.2).
 - `PageFingerprint::VERSION` поднят до 3: в ключ вошли значения `env`-allowlist. Значения
   попадают в материал хэшами (токен не утечёт через дамп ключа), незаданная переменная
   помечается `unset`; переменные вне allowlist в ключ не входят.
@@ -1847,7 +1974,9 @@ php bin/forkgen serve [--config=site/config.php] [--port=8000] [--now=2026-01-01
 
 - Ошибка конфига при старте — код 1: `output_dir` неизвестен, сервер поднимать некуда.
 - Ошибка валидации или падение страниц после старта сервер не останавливает: ошибка печатается
-  (`forkgen: …` в stderr, `failed …` в отчёте), цикл ждёт следующего изменения.
+  записью `error` в stderr (`forkgen: …` и `forkgen: failed …`), цикл ждёт следующего изменения.
+- Хвост лога `php -S` — отдельная запись `error`, после неё идёт запись `error` с текстом
+  `The PHP built-in server stopped.`; обе не зависят от порога, кроме порога `fail` (§31.4).
 - Упавшая сборка не портит кэш: `BuildCache` обновляется только после страниц (19.3),
   следующая правка пересоберёт те же страницы.
 
@@ -1868,8 +1997,9 @@ php bin/forkgen serve [--config=site/config.php] [--port=8000] [--now=2026-01-01
 - `Serve\TreeWatcherTest`: пустой снимок, правка, появление, удаление файла и каталога,
   сортировка нескольких изменений, отсутствующий и появившийся файл-опция.
 - `Serve\DevServerTest`: первая сборка инкрементальна при `incremental: false`, `tick()` после
-  правки `title.md` печатает `changed:` и `reused: 7` на демо, повторный `tick()` без изменений
-  ничего не делает, сломанная схема не останавливает цикл.
+  правки `title.md` печатает `changed:` и `reused: 10` на демо, повторный `tick()` без изменений
+  ничего не делает, сломанная схема не останавливает цикл, порог применяется к отчёту
+  пересборки, метка `[HH:MM:SS] ` и префикс `forkgen: ` не сломаны.
 - `ApplicationTest`: границы `--port`, `serve --clean`, `build --port`, отсутствующий конфиг,
   help; `SiteGeneratorTest` — переопределение `incremental`; `PageFingerprintTest` — env в ключе.
 - Сам `php -S` в тестах не поднимается: процесс и порт — среда, а не логика. Сквозная проверка
@@ -2058,14 +2188,14 @@ routes:
 
 Две независимые задачи, у которых нет общей модели: версия ссылки на ассеты (кэш-бастинг)
 и кэш разбора контента (скорость `serve`). Новых ключей конфига, зависимостей и сущностей
-модели нет. Минификация и хешированные имена файлов **не делаются** (решение автора от
+модели нет. Минификация и хешированные имена файлов **не делаются** (решение принято
 11.12.2026): первое требует минификатора CSS/JS, второе — переписывания рукописных ссылок,
 а генератор их не видит (22.5). SEO-примочки в 0.7 не входят: их очередь последняя и только
 там, где они не усложняют модель.
 
 Состояние на 11.12.2026: **этап 2 сделан и выпущен** — кэш div-индекса (25.2) реализован,
 его нормативная строка есть в §19.3, версия `0.7.0` и тег `0.7.0`. `site.assets_version`
-(25.1) **отложен** решением автора —
+(25.1) **отложен** сознательно —
 кэш-бастинг сейчас не нужен, значение остаётся планом и реализуется по спросу. Кэш
 div-индекса от него не зависит. Нормативные строки §8 и §12.3 и абзац §19.3 о ключе
 страницы появятся вместе с этапом 1, а не заранее: спека описывает поведение, которое есть
@@ -2630,7 +2760,7 @@ routes:
 
 - Имя поля (`tags`), разделители «запятая и перевод строки», запрет запятой в значении.
 - Slug-правило 26.3: кириллица **транслитерируется** в латиницу, поэтому URL и имена
-  каталогов сборки остаются ASCII. Альтернатива — требовать от автора только латиницу и
+  каталогов сборки остаются ASCII. Альтернатива — требовать только латиницу и
   падать на `Теги` — отклонена: русские теги задаются в контенте, а транслит нужен для
   предсказуемых ссылок. Таблица необратима, поэтому коллизии (`е`/`ё`/`э`) остаются
   ошибкой сборки.
@@ -2846,8 +2976,9 @@ routes:
 | перевода записи значения | версия значения есть, если переведена другая запись |
 | кода языка в файле или в `page.alternate` | ошибка (§27.3, §27.7) |
 
-- Warning `language "de" has no pages` — из `SiteTree::$warnings` (§12.2): забытый код в
-  конфиге чаще, чем намерение, но сайт при этом валиден, поэтому это не ошибка.
+- Замечание `language "de" has no pages` — из `SiteTree::$warnings`, блок `notices:`
+  (§12.2, §31.2): забытый код в конфиге чаще, чем намерение, но сайт при этом валиден,
+  поэтому это не ошибка.
 - Пустая строка вместо ссылки — единственный способ сказать «версии нет» без условных
   директив в шаблоне (движок их не имеет, §7). Переключатель, который рендерит все коды,
   даст `href=""` на непереведённой странице — это цена «полного» переключателя; сайт,
@@ -3239,7 +3370,7 @@ php bin/forkgen mockups [--config=site/config.php] [--check] [--dry-run] [--forc
 ```
 
 Отдельная команда, а не фаза `build`, потому что она пишет **в источник** (`templates_dir`):
-это решение автора («пересобрать шаблоны из мокапов»), а не побочный эффект сборки, которую
+это явное решение («пересобрать шаблоны из мокапов»), а не побочный эффект сборки, которую
 гоняют в CI и на хостинге. Обратная сторона принимается сознательно: шаблоны не
 пересобираются сами, и правка мокапа до появления файла в `templates_dir` доходит только
 через эту команду.
@@ -3262,7 +3393,7 @@ php bin/forkgen mockups [--config=site/config.php] [--check] [--dry-run] [--forc
   файлами, в `--check` перестаёт считать их расхождением.
 - Неизвестная опция, лишний аргумент, `--mockups-dir` без значения, а также `--clean`,
   `--port`, `--base-path`, `--url-style`, `--now`, `--no-incremental` и прочие опции других
-  команд — код 2.
+  команд — код 2; `--log=LEVEL` (1.4) разрешён, как и у `build`/`serve` (§31.3).
 - `--config` — как у всех команд: конфиг читается целиком (§2), но от `mockups_dir`
   проверяются только тип и инварианты расположения (§29.2).
 - Нет ни ключа `mockups_dir`, ни `--mockups-dir` — код 2:
@@ -3275,26 +3406,33 @@ php bin/forkgen mockups [--config=site/config.php] [--check] [--dry-run] [--forc
   мокапе. Поэтому отчёт, порядок строк в `--check` и порядок записи воспроизводимы, а тесты
   не зависят от порядка файлов в каталоге.
 
-Отчёт — в stdout, по-английски, как у сборки (§12.2):
+Отчёт — в stderr, по-английски, как у сборки (§12.2), и с теми же уровнями (§31.2). Сводка —
+`short`, блоки `created:` и `updated:` — `report`, `unchanged:` — `info`, `notices:` — `notice`,
+каждое расхождение `--check` — отдельная запись `error`:
 
 ```
-Compiled 6 region(s) from 2 mockup(s) into "C:\site\templates" (created: 3, updated: 2, unchanged: 1).
-Would compile 6 region(s) from 2 mockup(s) into "C:\site\templates" (created: 3, updated: 2, unchanged: 1).
-Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": no differences.
-Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
+Compiled 6 region(s) from 2 mockup(s) into "/site/templates" (created: 3, updated: 2, unchanged: 1).
+Would compile 6 region(s) from 2 mockup(s) into "/site/templates" (created: 3, updated: 2, unchanged: 1).
+Checked 6 region(s) from 2 mockup(s) in "/site/templates": no differences.
+Checked 6 region(s) from 2 mockup(s) in "/site/templates": 2 difference(s).
+created:
+  /site/templates/home/hero.html
+updated:
+  /site/templates/home/posts.html
 ```
 
-Расхождения — строками с отступом в два пробела, как `skipped:` и `warnings:` у сборки;
-предупреждения — блоком `warnings:`:
+По умолчанию (порог `report`) видны сводка, `created:`/`updated:` и `notices:`; `unchanged:`
+появляется при `--log=info`. Расхождения `--check` — записи `error`, поэтому в stderr они идут
+с префиксом `forkgen: ` и остаются видимыми при любом пороге, кроме `fail`:
 
 ```
-  missing "C:\site\templates\home\hero.html" (region "hero" of "C:\site\mockups\home.html")
-  differs "C:\site\templates\home\posts.html" (region "posts" of "C:\site\mockups\home.html")
-  unexpected "C:\site\templates\home\old.html" (no region of "C:\site\mockups\home.html" produces it)
+forkgen: missing "/site/templates/home/hero.html" (region "hero" of "/site/mockups/home.html")
+forkgen: differs "/site/templates/home/posts.html" (region "posts" of "/site/mockups/home.html")
+forkgen: unexpected "/site/templates/home/old.html" (no region of "/site/mockups/home.html" produces it)
 ```
 
-Ошибки разметки — в stderr с префиксом `forkgen: `, по одной на строку, как ошибки конфига и
-схемы (§12.2). Номера строк считаются по исходному файлу мокапа, поэтому «(line 12)»
+Ошибки разметки — тоже записи `error` с префиксом `forkgen: `, по одной на строку, как ошибки
+конфига и схемы (§12.2). Номера строк считаются по исходному файлу мокапа, поэтому «(line 12)»
 совпадает с редактором и не съезжает от отступов.
 
 ### 29.7 Что проверяет `--check`
@@ -3305,11 +3443,11 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
    дубль, незакрытый или лишний маркер, вложенность, битая строка маркера.
 2. **Ожидаемый набор** — для каждого региона вычисляется путь
    `<templates_dir>/<mockup>/<region>.html` и сравнивается побайтово с телом региона после
-   нормализации переводов строк (§29.4). Нет файла — строка `missing "<file>" (region
+   нормализации переводов строк (§29.4). Нет файла — запись `missing "<file>" (region
    "<region>" of "<mockup>")` отчёта (§29.6); содержимое иное — `differs "<file>" (region
    "<region>" of "<mockup>")`.
 3. **Лишние файлы** — `*.html` в `<templates_dir>/<mockup>/`, которых не породил ни один
-   регион: строка `unexpected "<file>" (no region of "<mockup>" produces it)`. Без `--force`
+   регион: запись `unexpected "<file>" (no region of "<mockup>" produces it)`. Без `--force`
    это расхождение: файл выглядит рабочим шаблоном, но исчезнет при первой компиляции и
    мокапу не соответствует.
 4. **Синтаксис плейсхолдеров** в существующих файлах — тот же разбор, что у рендера, но без
@@ -3357,7 +3495,7 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
 
 - **Наблюдение за мокапами и пересборка в `serve`** — сознательно: `serve` собирает сайт, а
   компилятор пишет в источник, и автоматическая правка `templates_dir` из dev-режима
-  превратила бы просмотр в редактирование (§23.2). Компиляцию запускает автор (или
+  превратила бы просмотр в редактирование (§23.2). Компиляцию запускает разработчик (или
   таск-раннер, `--check` в pre-commit).
 - **Каркас страницы, слоты и layout** — см. 29.9.
 - **Генерация `routes.yaml`** (роут на каждый мокап): роут описывает адрес и блоки, мокап —
@@ -3395,19 +3533,20 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
 
 ## 30. Ссылки по значению поля: фильтр `|links` (1.3)
 
-**Состояние:** первоочередное задание, не реализовано. Спека написана 12.12.2026 по
-потребности сайта «Ленсовет»; версия реализации — `1.3.0`.
+**Состояние:** первоочередное задание, не реализовано. Спека написана 12.12.2026;
+версия реализации — `1.3.0`.
 
 ### 30.1 Задача и границы
 
 **Проблема.** У шаблонов нет циклов (§7.2), поэтому список значений поля записи печатается
-только текстом: `{{ tags|text }}` даёт «Некрологи, Публикации». Ссылки на страницы значений
+только текстом: `{{ tags|text }}` даёт «php, fork-join». Ссылки на страницы значений
 умеет строить лишь индекс `/tags/`, где элементы списка — виртуальные каталоги, а в шаблоне
 доступны `dir.value`, `dir.url` и `dir.count` (§26.5, §26.6). В результате запись (карточка в
-ленте и страница материала) показывает рубрики текстом, хотя генератор уже знает всё нужное:
-`CollectionIndex` — слаг, нормализованное имя и состав значения; `Schema::collectionRoute()` —
-роут коллекции, то есть префикс URL. Задача — дать шаблону способ получить из поля-значения
-готовые ссылки, не вводя циклов, нового ключа схемы и разметки в контенте.
+списке и страница записи) показывает значения поля текстом, хотя генератор уже знает всё
+нужное: `CollectionIndex` — слаг, нормализованное имя и состав значения;
+`Schema::collectionRoute()` — роут коллекции, то есть префикс URL. Задача — дать шаблону
+способ получить из поля-значения готовые ссылки, не вводя циклов, нового ключа схемы и
+разметки в контенте.
 
 **Что решается.** `{{ tags|links }}` — третий (после `{{ x }}` и `{{ x|text }}`) вид
 плейсхолдера: значения поля печатаются ссылками на страницы коллекции.
@@ -3422,11 +3561,11 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
 - изменение `{{ x }}` и `{{ x|text }}` для полей-значений: обе формы остаются как есть,
   `|text` по-прежнему нужен в атрибутах и `<title>` (§7.2).
 
-**Зачем именно сейчас.** Сайт «Ленсовет» — мемориальный, контент заливается один раз;
-шапка материала и карточка ленты должны показывать рубрику ссылкой на `/tags/<слаг>/`, иначе
-навигация по рубрикам есть только через индекс `/tags/`. Обходной путь (поле `rubrics.html` с
-руками написанными ссылками в каждом материале) работает, но переносит разметку в контент и
-расходится при смене схемы URL — как только фильтр появится, поле удаляется без правок вёрстки.
+**Зачем именно сейчас.** Запись (шапка страницы и карточка в списке) должна показывать
+значение поля ссылкой на `/tags/<слаг>/`, иначе навигация по значениям есть только через
+индекс `/tags/`. Обходной путь — поле с вручную написанными ссылками в каждой записи —
+работает, но переносит разметку в контент и расходится при смене схемы URL; как только фильтр
+появится, поле удаляется без правок вёрстки.
 
 ### 30.2 Синтаксис
 
@@ -3434,7 +3573,7 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
 |---|---|
 | `{{ tags }}` | значение как есть (HTML), без изменений (§7.2) |
 | `{{ tags\|text }}` | плоский текст, без изменений (§7.2) |
-| `{{ tags\|links }}` | `<a href="/tags/некрологи/">Некрологи</a>, <a href="/tags/документы/">Документы</a>` |
+| `{{ tags\|links }}` | `<a href="/tags/php/">php</a>, <a href="/tags/fork-join/">fork-join</a>` |
 
 Правила разбора:
 
@@ -3481,19 +3620,19 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
    (`& < > "`), Markdown и «умные» кавычки не применяются; значения склеиваются `", "` в
    порядке файла. Пустого `<a>` не бывает: значение на шаге 2 уже непустое.
 8. **Пусто.** Поле из одних разделителей и отсутствие значений — пустая строка, а не ошибка
-   (§26.2): шапка материала без рубрик — законное состояние.
-9. **Значение вне индекса.** Если записи нет в `source` коллекции (материал лежит в другом
-   разделе, тег появился правкой только что), значение печатается текстом без ссылки:
+   (§26.2): запись без значений — законное состояние.
+9. **Значение вне индекса.** Если записи нет в `source` коллекции (запись лежит в другом
+   разделе, значение появилось правкой только что), значение печатается текстом без ссылки:
    страница остаётся читаемой, а отпечаток фиксирует «ссылки нет» (30.6), чтобы появление
    записи её пересобрало.
 
 ### 30.4 Где доступно
 
 - В любом блоке, обёртке и партиале: контекст — как у прочих полей (§7.3). Внутри повторителя
-  поле берётся из каталога элемента (карточка ленты, `news-item`), вне повторителя — из
-  каталога страницы (шапка материала, `article/open`).
+  поле берётся из каталога элемента (карточка списка), вне повторителя — из
+  каталога страницы (шапка страницы записи).
 - Адрес, от которого считаются ссылки, — всегда адрес **страницы**, а не элемента: карточка на
-  `/tags/некрологи/page/2/` даёт тот же абсолютный `/tags/…/`, что и на первой странице,
+  `/tags/php/page/2/` даёт тот же абсолютный `/tags/…/`, что и на первой странице,
   потому что `UrlConverter` получает `FieldScope::pageUrl()` (§8).
 - На странице коллекции (`/tags/*`) у виртуального каталога полей нет, поэтому
   `{{ tags|links }}` там — обычная ошибка «undefined field» (§26.6). Это правильно: на такой
@@ -3550,15 +3689,10 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
 
 - Вывод демо-сайта **не меняется**: шаблоны демо `|links` не используют, число страниц и
   `<loc>` в `sitemap.xml` те же, поэтому §15 не переписывается — добавляется одна строка о том,
-  что фильтр в демо не задействован и покрыт тестами.
-- Живой пример — сайт «Ленсовет»: `{{ tags|links }}` в шапке материала (`article/open`) и в
-  карточке ленты (`news-item`). Там же проверяется вид ссылок в вёрстке (`.kicker a`,
-  `.news-item__rubric a`).
-- В `specs/user-guide.md` — раздел «Ссылки по значению поля»: два примера (шапка и карточка),
+  что фильтр в демо не задействован и покрыт тестами (§30.9).
+- В `docs/user-guide.md` — раздел «Ссылки по значению поля»: два примера (шапка и карточка),
   напоминание, что `|text` остаётся для атрибутов, и что `|links` не строит ссылку на индекс
   `/tags/`.
-- В `NOTES.md` — строка о снятии ограничения 0.8 «запись показывает теги текстом, без ссылок»
-  (§26.12) со ссылкой на §30.
 
 ### 30.9 Тесты
 
@@ -3572,7 +3706,7 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
   с одним полем; коллекция без роута; коллекция с `group`; значение вне индекса → текст без
   ссылки.
 - `BlockRendererTest` — в повторителе ссылки строятся от каталога элемента, а адрес — от
-  страницы (карточки на `/tags/хроника/page/2/` не ломают абсолютный URL); в партиале внутри
+  страницы (карточки на `/tags/php/page/2/` не ломают абсолютный URL); в партиале внутри
   блока фильтр работает (область include — §19.2); `{{ tags|links }}` на странице коллекции —
   «undefined field».
 - `FieldResolverTest` (URL) — `url_style: dir` → `/tags/php/`, `url_style: file` →
@@ -3593,7 +3727,7 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
 - Неоднозначность коллекций — ошибка (альтернатива — ключ `links: tags` у блока: новый ключ
   схемы ради редкого случая).
 - Значение вне индекса — текст без ссылки (альтернатива — ошибка сборки: строже, но падает на
-  материале, который ещё не в `source`).
+  записи, которая ещё не в `source`).
 - Коллекция с `group` запрещена (альтернатива — ссылка на первый сегмент `/archive/2026/`:
   тогда фильтр означает уже не «значение поля», а «период», и путается с тегами).
 - Отсутствие аргументов: `|links(tags)` потребовал бы мини-языка в плейсхолдере (§7.2).
@@ -3611,18 +3745,431 @@ Checked 6 region(s) from 2 mockup(s) in "C:\site\templates": 2 difference(s).
 2. **Кэш.** Строки `links` в `PageFingerprint`, `VERSION` +1, тесты инкрементальности (§30.6).
 3. **Документация и релиз.** §7.2 (три формы фильтра), §8 (ссылка на §30), §12.3 (строки
    30.5), §26.6 и вступление §26 (заменить «ссылки даёт только `/tags/`»), §15 (строка о
-   демо), `user-guide.md`, `NOTES.md`, версия `1.3.0`.
+   демо), `user-guide.md`, `CHANGELOG.md`, версия `1.3.0`.
 
 ### 30.12 Файлы, которые меняются
 
 `src/Render/TemplateScanner.php`, `src/Render/TemplateRenderer.php`,
 `src/Content/FieldResolver.php`, `src/Content/CollectionIndex.php` (публичный разбор значений),
 `src/Generate/SiteGenerator.php` (передача индекса), `src/Generate/PageFingerprint.php`,
-`tests/*` (§30.9), `specs/spec.md`, `specs/user-guide.md`, `NOTES.md`, `composer.json`
-(версия пакета и `CHANGELOG`, если он есть).
+`tests/*` (§30.9), `docs/spec.md`, `docs/user-guide.md`, `CHANGELOG.md`, `composer.json`
+(версия пакета).
 
 **Что не трогается:** `Schema`/`Collection`/`CollectionLoader` (коллекции и роуты уже описаны,
 `collectionRoute()` есть), `SiteTreeLoader`, `BlockRenderer`, `MockupCompiler` (проверка
 плейсхолдеров идёт через `TemplateScanner`), `UrlConverter` (конверсия уже умеет всё нужное),
 `routes.yaml` и контент сайта — новых ключей схемы 1.3 не вводит.
+
+## 31. Уровни логирования и отчёт сборки (1.4)
+
+**Состояние:** реализовано в `1.4.0`. Строки §2, §12.2, §12.3, §13, §14, §23, §29.6 и §29.7
+описывают то же самое с точки зрения конфига, отчёта, команд и dev-режима.
+
+### 31.1 Задача и границы
+
+**Проблема.** При `incremental: true` повторная сборка без изменений печатала по строке на
+каждую переиспользованную страницу: на сайте из ~570 страниц — 567 строк `(unchanged)` в ответ
+на `php bin/forkgen build`. Полезной информации — одна строка сводки `Built … (reused: …)`.
+Причина была в том, что отчёт и его вывод не знали уровней: `BuildReport::summary()` собирал
+весь отчёт целиком, `Application` печатал его без фильтра, а внешняя обёртка над stdout лечила
+симптом только одного скрипта и зависела от текста строк.
+
+**Задача.** Ввести уровни сообщений и печатать по порогу: по умолчанию не засорять вывод
+строками `(unchanged)`, подробности оставлять для более низкого порога; порог задаётся конфигом
+и переопределяется опцией CLI; те же записи по уровням пишутся в лог-файлы.
+
+**Границы.** Содержимое отчёта, кэш и выходные файлы не меняются: уровни меняют только то,
+какие записи видны в stderr и какие попадают в лог-файлы. Слой логирования — часть ForkGen,
+без внешних зависимостей и внешних обёрток над потоками.
+
+### 31.2 Уровни, порог и записи
+
+Восемь уровней по возрастанию важности: `debug`, `info`, `report`, `short`, `notice`,
+`warning`, `error`, `fail` (`Log\LogLevel`, `rank()` 0–7). Запись печатается, если её уровень
+не ниже порога (`LogLevel::atLeast()`). Порог по умолчанию — `report`: видны сводка, ошибки,
+обычные блоки отчёта и замечания; `info` и `debug` прячутся, `short` и выше — печатаются.
+
+| Часть вывода | Уровень |
+| --- | --- |
+| ошибки CLI, конфига, схемы (`forkgen: …` в stderr) | `error` |
+| `failed <path> …` — по записи `error` на страницу | `error` |
+| `missing`/`differs`/`unexpected` у `mockups --check` — по записи на расхождение | `error` |
+| блок `written:` (`  <page> (<source>)`), `created:`, `updated:` | `report` |
+| `serving …`, `changed: …` у `serve` (§23.1) | `report` |
+| строка сводки `Built …`, `Compiled …`, `Would compile …`, `Checked …` | `short` |
+| блок `skipped:` (`  <path> (<reason>)`), блок `unchanged:` у `mockups` | `info` |
+| блок `notices:` | `notice` |
+| лог-файл не открылся (§31.3), битый или чужой кэш (§19.3), чужой файл под `--force` (§29.5), не удалился временный лог `serve` | `warning` |
+| непойманное исключение, фатальная ошибка PHP (`bin/forkgen`) | `fail` |
+| записи `debug` (§31.4) | `debug` |
+
+Правила:
+
+1. **Запись** — один уровень и текст из одной или нескольких строк. Порог применяется к записи
+   целиком: блок отчёта (`written:`, `skipped:`, `notices:`) либо печатается весь, либо не
+   печатается; посередине он не обрезается. Записи идут в порядке отчёта (§12.2).
+2. **Формат stderr.** У `debug`, `info`, `report`, `short`, `notice` — текст как есть; у
+   `warning`, `error`, `fail` — `forkgen: ` перед первой строкой, продолжения без отступа
+   (запись не переписывается). В `serve` перед первой строкой не-ошибочной записи стоит метка
+   `[HH:MM:SS] `; ошибки сохраняют `forkgen: ` без метки.
+3. **Потоки.** У `build`, `serve` и `mockups` весь вывод — отчёты и ошибки — идёт в stderr;
+   stdout несут только `help` и `--version` (§13).
+4. **Порог и код выхода.** Порог не меняет код выхода: `--log=fail` на упавшей сборке
+   возвращает `1` с пустым stderr. Порог `fail` скрывает и ошибки сборки — единственным
+   сигналом остаётся код выхода.
+5. **Отчёт и уровни.** `BuildReport` и `MockupReport` отдают `messages()` — список пар
+   `level`/`message`; `summary(LogLevel $threshold = LogLevel::Report)` — совместимую обёртку
+   для тестов. Вызывающий код (`Application`, `DevServer`) передаёт записи в `Logger::records()`.
+6. **Что видно по умолчанию.** `build`: сводка, `failed …`, `written:`, `notices:`. Повторная
+   инкрементальная сборка без изменений — одна строка `Built 0 of 18 page(s) … (reused: 18)`;
+   число переиспользованных страниц и так есть в сводке. `mockups`: сводка, `created:`/`updated:`,
+   `notices:`; при `--check` — сводка и расхождения.
+7. **`debug`.** Отладочные записи не меняют сборку и включаются порогом `debug`: конфиг и
+   `extends`, опции запуска, схема, обход дерева, решение кэша и форк-ключ каждой страницы,
+   запись файлов и копирование ассетов, include-цепочки, разбор мокапов (§31.4). Хэши
+   отпечатков (`PageFingerprint`) не печатаются.
+
+
+### 31.3 Конфиг `log` и опция `--log`
+
+Ключ конфига `log` (§2) — map из двух необязательных ключей:
+
+```php
+'log' => [
+    'level' => 'report',                           // порог stderr, по умолчанию report
+    'files' => [
+        'var/log/build.log' => ['short', 'error'], // путь => список уровней файла
+        'var/log/debug.log' => ['debug'],
+    ],
+],
+```
+
+- `level` — имя уровня §31.2, по умолчанию `report`; не строка —
+  `Site config "<file>" requires a string "log.level".`, неизвестное имя —
+  `Unknown "log.level" "<name>" (known: debug, info, report, short, notice, warning, error, fail).`
+- `files` — map «путь к файлу => непустой список уровней». Это именно список, а не порог:
+  файл получает ровно перечисленные уровни, поэтому `error` и `warning` могут идти в один
+  файл, а `debug` — в другой. Пути резолвятся от каталога конфига (§2), каталоги файлов
+  создаются, как каталог кэша (§19.3).
+- Файл не может лежать внутри `output_dir`: `Log file "<path>" must not be inside output_dir.`
+  `--clean` не должен удалять лог, а `serve` — раздавать его. Прочие расположения — выбор
+  автора.
+- Неизвестный ключ блока — `Unknown config key "log.<key>" in "<file>".`; не-map — `Site
+  config "<file>" requires a map "log".`; список вместо map у `files` — `Site config "<file>"
+  requires a map "log.files" with a list of levels per file.`; ребёнок в `extends` заменяет
+  блок `log` целиком, как и любой другой ключ (§2).
+- Файл, который не открылся, — запись `warning` в stderr (`Cannot open log file "<path>".`
+  или `Cannot create the directory of log file "<path>".`), сборка продолжается без него.
+  Открытие проверяется один раз при создании логгера, до сборки.
+- `--log=LEVEL` у `build`, `serve` и `mockups` переопределяет только порог stderr
+  (`log.level`); списки `log.files` не меняются. Значение проверяется до чтения конфига:
+  `Invalid --log value "<value>", expected one of: debug, info, report, short, notice, warning, error, fail.`
+  и код 2.
+- Отдельного ключа конфигурации для порога запуска нет: порог — свойство запуска, а не сайта,
+  и в ключ отпечатков не входит. `--quiet` и `--verbose` не вводятся: порог задаёт `--log`.
+
+### 31.4 Лог-файлы и отладочные записи
+
+Формат лог-файла — префикс на **каждой** строке записи (вариант A):
+
+```
+2026-12-15 09:31:26 [short] Built 18 of 18 page(s) in 0.218 s (forks: 72).
+2026-12-15 09:31:26 [error] failed /broken/: boom
+```
+
+- Время местное — то же, что у метки `[HH:MM:SS] ` в `serve`; уровень — имя из §31.2 в
+  квадратных скобках: `YYYY-MM-DD HH:MM:SS [level] <строка>`.
+- Файлы дописываются между запусками (append), пустых строк между записями нет.
+- Блок отчёта пишется одной записью: каждая его строка получает собственный префикс, а
+  отступы блока (`  `) остаются частью текста. Поэтому `grep '\[error\]'` находит любую строку
+  блока, а не только заголовок, и сообщение логгером не переписывается.
+- Файл открывается на запись и закрывается снова: сборка не держит блокировку лог-файла.
+  Ошибка записи не прерывает сборку.
+- Вариант B (префикс только у первой строки, продолжения с отступом) отвергнут: он требует
+  переписывать текст записи и прячет строки блока от поиска по уровню.
+
+Отладочные записи (`debug`, раздел включается только порогом `debug`):
+
+- конфиг: `config: read "<file>"`, `config: extends "<name>"`;
+- опции запуска: `options: config=site/config.php, log=debug` (имена отсортированы);
+- схема: `schema: 9 route(s), 2 collection(s), 1 site block(s) from "<routes_file>"`;
+- обход дерева: `dir /about/: route "/about"`, `dir /notes/: no route`;
+- страницы: `page /blog/hello/: fork blog-hello`, `…: unchanged, reused`,
+  `…: cache miss, rebuild`, `…: uses now, rebuild`;
+- запись файлов: `write index.html (1234 bytes)`, `copy static/css/site.css`;
+- кэш и очистка: `cache: saved 18 page(s) to "<cache_dir>/cache.json"`, `clean <output_dir>`;
+- include: `include "partials/site-head" (page → partials/site-head)`;
+- мокапы: `mockup <file>: 2 region(s)`, `write <file>`.
+
+Хэши отпечатков (`PageFingerprint`) в лог не пишутся: отладочный вывод большого сайта остаётся
+читаемым, а ключ и так виден по решению кэша. Записи `debug` не меняют ни кэш, ни выходные
+файлы.
+
+Хвост лога `php -S` при неожиданной остановке сервера (§23.4) — отдельная запись `error`:
+первая строка получает `forkgen: `, остальные идут как написаны; следующей записью идёт
+`The PHP built-in server stopped.`. В лог-файл при этом попадают обе записи (если в файле есть
+уровень `error`), и каждая строка хвоста получает свой префикс.
+
+
+### 31.5 Сообщения (§12.3)
+
+Строки каталога §12.3, добавленные в 1.4: `Site config "<file>" requires a map "log".`,
+`Unknown config key "log.levels" in "<file>".`, `Site config "<file>" requires a string
+"log.level".`, `Unknown "log.level" "verbos" (known: …).`, `Site config "<file>" requires a map
+"log.files" with a list of levels per file.`, `Site config "<file>" requires a non-empty list of
+levels for "log.files" entry "logs/run.log".`, `Unknown log level "verbos" for "logs/run.log"
+(known: …).`, `Log file "<path>" must not be inside output_dir.`, `Cannot open log file "<path>".`,
+`Cannot create the directory of log file "<path>".`, `Invalid --log value "verbos", expected one
+of: debug, info, report, short, notice, warning, error, fail.`, `Unhandled <Class>: <message> in
+"<file>" (line N).`, `Fatal error: <message> in "<file>" (line N).`, `Ignoring cache "<file>": it
+is not valid JSON.` / `unknown version.` / `it has no page list.`, `Stray file "<file>" in "<dir>"
+is kept by --force: no region of "<mockup>" produces it.`, `Cannot remove the temporary log file
+"<path>".`. Пример неизвестной опции — `Unknown option "--silent".` (бывший `--verbose`).
+
+### 31.6 Тесты
+
+- `Log\LogLevelTest` — шкала, `rank()`, `atLeast()`, имена уровней.
+- `Log\LoggerTest` — порог фильтрует записи, префикс `forkgen: ` у `warning`/`error`/`fail`,
+  метка `[HH:MM:SS] ` у `serve`, запись из нескольких строк не режется и не переписывается,
+  лог-файл получает только перечисленные уровни и префикс на каждой строке, append между
+  запусками, создание каталога, неоткрывшийся файл — `warning` и stderr продолжает работать.
+- `BuildReportTest` — уровни частей отчёта, пороги `debug`/`info`/`report`/`short`/`notice`,
+  пустые блоки не печатаются.
+- `MockupCompilerTest` — сводка, блоки `created:`/`updated:`/`unchanged:`, расхождения `--check`
+  как отдельные записи `error`, `debug`-записи компилятора, `warning` при `--force` с чужим
+  файлом.
+- `ApplicationTest` — `--log` у трёх команд, неверное значение (код 2), порог не меняет код
+  выхода (`--log=fail`), `log.level` конфига и переопределение опцией, лог-файл из конфига,
+  лог-файл внутри `output_dir` — ошибка конфига, `--silent` как пример неизвестной опции.
+- `SiteConfigTest` — ключ `log`: значения по умолчанию, `level`, `files`, ошибки типов и имён,
+  расположение, `extends`, YAML.
+- `BuildCacheTest` — битый и чужой кэш — `warning`, отсутствующий — молчание.
+- `SiteBuildTest` — две сборки демо: файлы побайтно те же, обычный вывод краток, `--log=info` и
+  `--log=debug` возвращают подробности.
+- `DevServerTest` — порог применяется к отчёту пересборки, метка времени и `forkgen: ` не
+  сломаны.
+- `Docs\MarkdownLinksTest` — ссылки и якоря раздела.
+
+### 31.7 Файлы, которые меняются
+
+`src/Log/LogLevel.php`, `src/Log/Logger.php`, `src/Log/LogFile.php` — новый слой;
+`src/Config/SiteConfig.php` — ключ `log` и отладочный колбэк чтения конфига;
+`src/Console/Application.php` — `--log`, логгер, перенос отчётов в stderr; `bin/forkgen` —
+обработчик `fail`; `src/Serve/DevServer.php` — логгер вместо потоков; `src/Generate/BuildReport.php`,
+`src/Generate/MockupReport.php` — записи с уровнями и `notices:`; `src/Generate/SiteGenerator.php`,
+`MockupCompiler.php`, `BuildCache.php`, `src/Schema/SchemaLoader.php`,
+`src/Content/SiteTreeLoader.php`, `src/Render/TemplateRenderer.php` — отладочные записи и
+предупреждения; тесты, `docs/spec.md`, гайды, README, `CHANGELOG.md`, `composer.json` (версия
+`1.4.0`).
+
+### 31.8 Решения, которые можно поменять без последствий
+
+- Формат лог-файла: префикс на каждой строке (выбранный вариант A) или префикс только у первой
+  строки с отступом продолжений (вариант B).
+- Имена уровней и порядок шкалы: `debug … fail`; важно лишь то, что `report` — порог по
+  умолчанию, а `short` — одна строка.
+- Ключи конфига: `log.level` + `log.files` вместо одного `log` со строкой уровня или порога у
+  файла.
+- Оформление `failed …` и расхождений `--check`: записи `error` без общего заголовка блока и
+  без отступа.
+- Хвост `php -S`: отдельная запись `error` (выбрано) или склейка с
+  `The PHP built-in server stopped.`.
+- Порог `fail` скрывает и ошибки: единственным сигналом остаётся код выхода.
+- Состав и тексты отладочных записей; `debug` включается только порогом, на результат сборки он
+  не влияет.
+
+
+## 32. Сайтовые блоки и меню: `blocks`, `where` и `block.<name>` (1.5)
+
+**Состояние:** реализовано в `1.5.0`. Строки §4.1, §5, §6.1, §7.3, §8, §9.2, §12.3, §14,
+§15, §19.3 и §31.4 описывают то же самое с точки зрения схемы, блоков, шаблонов, отчёта и
+демо.
+
+### 32.1 Задача и границы
+
+**Проблема.** Навигация сайта — меню, ссылки в шапке и подвале — была захардкожена в
+шаблонах (`partials/site-nav.html` демо перечислял ссылки руками). Добавить пункт меню
+значило править шаблон, а список разделов сайта — это обычные каталоги контента, у которых
+уже есть `dir.url`, поля и язык страницы.
+
+**Задача.** Выразить меню данными: именованный сайтовый блок один раз описывает список,
+который рендерится на каждой странице, а шаблон вставляет готовый HTML через
+`{{ block.<name> }}`. Пункты меню — каталоги с полем-меткой: `where: { field: menu }`
+оставляет в списке только отмеченные каталоги, метка и порядок берутся из существующих
+`template` и `sort`/`order`.
+
+**Границы.** Меню плоское: вложенных списков и групп нет. Подсветки текущего пункта нет
+(`dir.current` не вводится). `where` — только «поле есть и не пусто»: сравнений
+(`equals`, `not`) нет. Коллекции значений (§26) отдельного кода не требуют: `path: "/tags[]"`
+уже перечисляет виртуальные каталоги значений с `dir.value`/`dir.count`.
+
+### 32.2 Схема
+
+```yaml
+blocks:
+  menu:
+    path: "/[]"              # каталоги корня контента
+    repeat: all
+    where: { field: menu }   # только каталоги с непустым полем "menu"
+    template: menu-item
+    wrap: site-menu
+    separator: "\n"
+```
+
+- `blocks` — необязательный map верхнего уровня routes.yaml (§4.1). Ключ — имя сайтового
+  блока: правила имени поля (§6.1), не зарезервированное (`site`, `dir`, `env`, `now`,
+  `item`, `page`, `block`). Значение — запись блока (§5.1) **без** `name` (имя — ключ) и без
+  `collection` (записи принадлежат странице коллекции).
+- Ключи сайтового блока: `path`, `repeat`, `sort`, `order`, `wrap`, `empty`, `separator`,
+  `template`, `where`. `repeat: page` в сайтевом блоке — ошибка: у сайтового блока нет
+  роута и его пагинации.
+- `path` — та же адресация §5.3: `""` — каталог страницы, `"/"` — корень контента,
+  относительные пути считаются от каталога страницы. Поэтому сайтовый блок с `path: "/[]"`
+  перечисляет каталоги корня с любой страницы, а блок без `path` читает каталог страницы и
+  служит общим блоком «шапка/подвал для всех страниц».
+- `where` — map с единственным ключом `field`; значение — имя поля по §6.1, не
+  зарезервированное. `where` требует `repeat` (как `sort`, `wrap` и остальные ключи
+  повторителя). Не-map, пустой map, чужой ключ и зарезервированное имя — ошибки схемы
+  (§12.3).
+- Тот же `where` работает и в блоке роута — например, `- { name: posts, path: "/blog/*[]",
+  where: { field: featured }, template: post-item }`.
+
+### 32.3 Рендер
+
+- `PageRenderer` рендерит сайтовые блоки **до** блоков роута, в порядке карты `blocks`.
+  Результат каждого кладётся в `Page::$blocks` и доступен как `{{ block.<name> }}`:
+  - в блоках роута (шаблон, поле, `wrap`, `empty`, элемент повторителя);
+  - в `include`-партиалах (область include несёт `blocks` вместе со страницей — §19.2,
+    §7.3);
+  - в сайтовых блоках, объявленных **выше** в карте. Ссылка на себя или на блок ниже —
+    ошибка `Site block "foot" is not available here: a site block sees only the ones defined
+    above it.`
+- `block.<name>` — HTML как есть (как поля и `site.*`); в атрибутах — `|text`. Неизвестное
+  имя — ошибка резолвера с перечнем: `Undefined site block "block.nope" (known:
+  block.menu).`, а без `blocks` в схеме — `Undefined site block "block.menu" (routes.yaml
+  defines no site blocks).`
+- Сайтовый блок рендерится тем же `BlockRenderer`, что и блок роута: поле, если нет
+  `template`, или шаблон, повторитель с `sort`/`order`/`range`/`separator`/`wrap`/`empty`.
+  Условия `where` применяются к элементам до сортировки и среза (§9.2): элемент без поля
+  не занимает слот `range` и не сдвигает порядок.
+- `where` проверяет поле в языке страницы (§27.6): файл `<field>[.<lang>]` или fenced div
+  (§6.4) того же имени. Пустой plain text (`menu.md` из одних пробелов) — элемент
+  пропускается. Каталог без поля пропускается молча: это нормальный случай каталога,
+  которого нет в меню. Виртуальный каталог значения (§26.5) полей не имеет и тоже
+  пропускается, поэтому `where` по `/tags[]` даёт пустой список (`empty`-шаблон).
+- Ошибка сайтового блока — `BlockRenderException` с именем блока и номером в карте (с 1);
+  сообщения говорят `Site block "<name>": …` вместо `Block … in route …`. Отчёт §12.2 не
+  меняется: `failed /about/ block #1 "menu" (templates/menu-item.html): …`.
+- Список значений без меню: `path: "/tags[]"`, `template: tag-item`, шаблон читает
+  `{{ dir.url }}{{ page.index }}`, `{{ dir.value|text }}`, `{{ dir.count }}` (§26.9) — новый
+  код не нужен.
+
+Пример меню демо — в §15; шаблоны:
+
+```html
+<!-- templates/menu-item.html: метка — поле menu каталога, ссылка — его URL -->
+<a href="{{ dir.url }}{{ page.index }}">{{ menu|text }}</a>
+```
+
+```html
+<!-- templates/site-menu.html: обёртка получает соединённые items и count -->
+<nav class="site-nav">
+<a href="{{ page.base }}{{ page.lang_prefix }}{{ page.index }}">Главная</a>
+{{ items }}
+</nav>
+```
+
+```html
+<!-- templates/partials/site-nav.html: партиал вставляет готовый блок -->
+{{ block.menu }}
+```
+
+
+### 32.4 Кэш и отпечатки (§19.3, §26.8)
+
+Сайтовый блок рендерится на каждой странице и может читать поля **других** каталогов,
+поэтому в отпечаток каждой страницы входят (версия материала — 7):
+
+- шаблоны сайтового блока (`template`, `wrap`, `empty`) с их include-цепочкой — как у блока
+  роута: правка шаблона меню пересобирает весь сайт;
+- поля, которые блок может прочитать, у каждого каталога-кандидата: `where.field`, ключ
+  `sort` (если это имя поля, а не `dir.*`) и поля, названные шаблоном элемента, либо поле
+  самого блока, если `template` нет. Поэтому правка `about/title.md` пересобирает только
+  `/about/`, а правка `about/menu.md` — все страницы: `block.menu` может стоять в любом
+  шаблоне, и постраничный анализ использования не делается;
+- имя поля без файла в каталоге может оказаться fenced div любого markdown-файла (§6.4):
+  отпечаток markdown не разбирает, поэтому в материал входят все markdown-поля этого
+  каталога (и их переводы языка страницы, §27.10). Каталог без markdown-полей и без
+  `where.field` ключей не меняет;
+- новые и удалённые каталоги-кандидаты меняют ключ: строка материала появляется или
+  исчезает вместе с каталогом (для каталога без полей — только если у него есть
+  markdown-поля или поле-метка);
+- `sort: dir.mtime` в сайтевом повторителе и `now`/`dir.mtime` в его шаблонах делают
+  страницу некэшируемой, как и у блоков роута (§19.3).
+
+Страница значения, перечисляющая виртуальные каталоги, по-прежнему получает строки
+`value <путь> <значение>` и `value record …` (§26.8).
+
+### 32.5 Демо (§15) и миграция
+
+- В демо `site/routes.yaml` появился блок `menu` (см. §15), в `content/about`, `content/blog`
+  и `content/tags` — файл `menu.md` с меткой пункта, в шаблонах — `site-menu.html`,
+  `menu-item.html`; партиал `partials/site-nav.html` стал одной строкой `{{ block.menu }}`.
+  `feed` и `not-found` остались без `menu.md` и в меню не попали, «Главная» — ссылка
+  обёртки.
+- Миграция сайта с захардкоженной навигацией (например, `lensovet`): добавить `blocks.menu`
+  с `path: "/[]"`, `where: { field: menu }`, шаблонами пункта и обёртки; положить `menu.md`
+  с метками в каталоги пунктов; заменить разметку меню в шаблоне на `{{ block.menu }}`.
+  Пункты без `menu.md` из меню исчезают, поэтому состав и порядок меню теперь правятся
+  контентом, а не шаблоном. Если метка уже есть в другом поле (например, `title`),
+  достаточно `where: { field: title }` и `{{ title|text }}` в шаблоне пункта — но тогда
+  правка заголовка пересобирает все страницы.
+
+### 32.6 Тесты
+
+- `Schema\SiteBlocksTest` — карта `blocks` и её порядок, `path: "/"` против `""`, `where`
+  у блока роута, ошибки: не-map, зарезервированное и плохое имя, чужой ключ, `repeat:
+  page`, `where` без `repeat`, форма `where`, правила имени `where.field`, `block` как
+  зарезервированное имя блока.
+- `Render\SiteBlockTest` — блок один раз на страницу и виден в шаблоне, `include` и на
+  любой странице; `where` до `sort` и `range`; fenced div как поле-метка и пустое поле;
+  виртуальные каталоги пропускаются; ошибки: неизвестный `block.<name>`, `block.*` без
+  `blocks`, ссылка вперёд и на себя, побег из корня, имя блока и шаблона в отчёте.
+- `Generate\PageFingerprintTest` — правка `menu.md` меняет ключи всех страниц, правка
+  `title.md` каталога из меню — нет; новое поле в шаблоне сразу входит в материал; новый
+  каталог с `menu.md` меняет ключи, без него — нет (кроме markdown-полей); `now` в шаблоне
+  блока — не кэшируется; версия материала 7.
+- `Integration\SiteBuildTest` — меню демо собирается из `menu.md` в порядке имён;
+  инкрементальная сборка после правки `about/menu.md` пересобирает 18 страниц, а после
+  правки `about/title.md` — только `/about/`; кэш div'ов включает три `menu.md`.
+
+### 32.7 Файлы, которые меняются
+
+`src/Schema/BlockDefinition.php` — поле `where`; `src/Schema/BlockLoader.php` — карта
+`blocks`, `where`, сообщения `Site block …`, зарезервированное `block`, `path: "/"` как
+корень; `src/Schema/Schema.php` и `SchemaLoader.php` — массив сайтовых блоков и ключ
+верхнего уровня; `src/Content/Page.php` — `$blocks`; `FieldScope.php` — `$blocks`;
+`FieldResolver.php` — `block.<name>` и `block.*` в `known()`; `src/Render/BlockRenderer.php`
+— рендер без роута и фильтр `where`; `PageRenderer.php` — рендер сайтовых блоков до
+блоков роута; `TemplateRenderer.php` — `blocks` в области include;
+`src/Generate/SiteGenerator.php` — передача схемы; `PageFingerprint.php` — сайтовые блоки
+и версия 7; `src/Content/FieldNames.php` — `block` в зарезервированных; демо `site/`,
+фикстуры, тесты, `docs/spec.md`, гайды, `README`, `CHANGELOG.md`, `NOTES.md`,
+`composer.json` (версия `1.5.0`), `Application::VERSION`.
+
+### 32.8 Ограничения и обратимые решения
+
+- Вложенных меню и групп нет; активный пункт не подсвечивается; `where.equals`/`where.not`
+  нет — всё это вырастет отдельными ключами без ломки `where: { field: … }`.
+- Отпечаток сайтового блока консервативен в одну сторону: поле-метка без файла тянет за
+  собой все markdown-поля каталога; страница, шаблоны которой не используют `block.<name>`,
+  всё равно зависит от материала сайтовых блоков. Постраничный анализ использования
+  отложен.
+- `block` стал зарезервированным именем (§6.1): контент с полем `block.md`, fenced div'ом
+  `block` или блоком роута `name: block` теперь ошибка валидации. Это цена нового
+  пространства имён `block.<name>`; альтернатива — префикс `blocks.` — потребовала бы того
+  же резервирования.
+- Формат значения `block.<name>` — готовый HTML; если понадобится доступ к данным пунктов
+  меню (а не к готовой разметке), это будет отдельное значение (`menu.*`) в следующей
+  версии.
 

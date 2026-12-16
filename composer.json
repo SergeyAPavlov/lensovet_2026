@@ -21,7 +21,7 @@
     ],
     "require": {
         "php": ">=8.1",
-        "sergeyapavlov/forkgen": "^1.9",
+        "sergeyapavlov/forkgen": "^2.1",
         "sergeyapavlov/php-fork-join": "dev-master"
     },
     "scripts": {

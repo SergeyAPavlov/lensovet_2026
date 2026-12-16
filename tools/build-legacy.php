@@ -156,7 +156,7 @@ function targetFile(string $buildRoot, string $target): string
 }
 
 // Чистим только верхние каталоги старых адресов (node, taxonomy, image, forum), чтобы
-// удалить устаревшие заглушки и не задеть CNAME/.nojekyll в site/publish/.
+// удалить устаревшие заглушки, не задев остальные файлы site/publish/.
 $legacyTopDirs = [];
 
 foreach (array_keys($pages) as $oldPath) {

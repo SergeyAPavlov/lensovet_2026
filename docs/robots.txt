@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://lensovet.su/sitemap.xml

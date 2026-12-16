@@ -3,11 +3,13 @@
 **Статус:** архив перенесён, добавлены биографии депутатов с портретами, фотогалереи
 4 апреля 2005 года, отдельный раздел некрологов и заглушки на адресах старого Drupal;
 сборка зелёная. Меню левой колонки собирается из контента: сайтовый блок `menu` с ключом
-`children` (ForkGen 1.9.0, раздел 2.1).
+`children` (ForkGen 2.1.0, раздел 2.1). Типографика текстов, раскрытие группы «Новости»,
+минификация CSS/JS и служебные файлы GitHub Pages (`CNAME`, `.nojekyll`, `robots.txt`) сделаны
+хуками сборки (раздел 2.2).
 **Назначение:** передать проект в новую ветку работы без потери контекста — что построено,
 какие решения приняты и почему, что проверено и что осталось.
 **Соседние документы:** `README.md` — как собрать сайт и что где лежит; `specs/spec.md` и
-`specs/user-guide.md` — документация генератора ForkGen 1.9.0 в редакции коммита `ff49840`
+`specs/user-guide.md` — документация генератора ForkGen 2.1.0
 (копия из `../forkgen/docs`, здесь не переписывается); `specs/url-renames.md` — старые и
 новые URL после переименований; этот файл — спецификация нашего сайта и переноса архива.
 
@@ -45,29 +47,33 @@
 |---|---|
 | PHP | >= 8.1 (проверено на 8.1 и 8.3), строгие типы |
 | Composer | 2, зависимости — path-репозитории |
-| Генератор | `sergeyapavlov/forkgen`: `^1.9` — 1.9.0, коммит `ff49840` (сайтовые блоки `blocks`, фильтр `where` и ключ `children` у повторителя — разделы 32 и 35 спецификации); рабочая копия `C:\Work\forkgen` |
+| Генератор | `sergeyapavlov/forkgen`: `^2.1` — 2.1.0 (сайтовые блоки `blocks`, фильтр `where` и ключ `children` у повторителя — разделы 32 и 35 спецификации; хуки сборки `field_text`, `page_rendered`, `asset`, `after_build` — разделы 36 и 38); рабочая копия `C:\Work\forkgen` |
 | Форки | `sergeyapavlov/php-fork-join` dev-master, рабочая копия `C:\Work\fj` |
 | Платформа разработки | Windows, PowerShell 7 |
 | Команды | `composer build`, `publish`, `refresh-legacy`, `serve`, `mockups`, `check`, `check-paths` (см. `composer.json`) |
 
 `site/config.php`: `content_dir`, `templates_dir`, `output_dir` = `build/`, `assets_dir` =
 `site/static`, `mockups_dir` = `site/mockups`, `cache_dir` = `var/`, `incremental` = true,
-`sitemap` = true, `languages` = `['ru']`.
+`sitemap` = true, `languages` = `['ru']`, `hooks` = четыре хука в `site/hooks/` (раздел 2.2).
 
 Текущая сборка: **567 HTML генератора** — 566 страниц (`sitemap.xml` перечисляет 566 URL)
 плюс `404.html`; в `site/publish/` лежит оверлей публикации: **153 заглушки** старых адресов
-(раздел 5.14), `CNAME` и `.nojekyll`. `composer build` собирает `build/` и копирует туда
-оверлей, а `composer publish` пересобирает чистый `docs/` для GitHub Pages (ветка `master`,
-каталог `/docs`) и копирует туда же `site/publish/`. В `build/` и `docs/` по **720 HTML**
-(567 генератора + 153 заглушки) и **2084 файла**: 720 HTML, `sitemap.xml`, 6 файлов статики,
-2 вложения в каталогах записей (раздел 5.10), 27 снимков новостей и некрологов (раздел 5.7),
-732 портрета (366 больших и 366 малых), 14 заглушек `photo.svg` (раздел 5.11), 580 файлов
-фотогалерей (290 полных и 290 уменьшенных, раздел 5.12), а также `CNAME` и `.nojekyll`.
-Заглушки в `sitemap.xml` не входят. Кэш сборки — `var/`; в генераторе 1.9.0
-`PageFingerprint` VERSION — 11 (раздел 19.3 спецификации), поэтому первая сборка после
-обновления генератора полная (`Built 567 of 567 page(s)`, `reused: 0`), а следующая снова
-инкрементальная (`Built 0 of 567 page(s)`, `reused: 567`). Утилита переноса
-`tools/import-drupal.php` в сборке не участвует и в composer-скрипты не входит.
+(раздел 5.14). `composer build` собирает `build/` и копирует туда оверлей, а `composer publish`
+пересобирает чистый `docs/` для GitHub Pages (ветка `master`, каталог `/docs`) и копирует туда
+же `site/publish/`. Служебные файлы GitHub Pages — `CNAME` (`lensovet.su`), пустой `.nojekyll`
+и `robots.txt` со ссылкой на `sitemap.xml` — пишет в корень сборки хук `after_build`
+(`site/hooks/after-build.php`), а `static/css/style.css` и `static/js/site.js` минифицирует
+хук `asset` (раздел 2.2). В `build/` и `docs/` по **720 HTML** (567 генератора + 153 заглушки)
+и **2085 файлов**: 720 HTML, `sitemap.xml`, `CNAME`, `.nojekyll`, `robots.txt`, 6 файлов
+статики, 2 вложения в каталогах записей (раздел 5.10), 27 снимков новостей и некрологов
+(раздел 5.7), 732 портрета (366 больших и 366 малых), 14 заглушек `photo.svg` (раздел 5.11) и
+580 файлов фотогалерей (290 полных и 290 уменьшенных, раздел 5.12). Заглушки в `sitemap.xml`
+не входят. Кэш сборки — `var/`; в генераторе 2.1.0 `PageFingerprint` VERSION — 12 (раздел 19.3
+спецификации), а файлы хуков `field_text` и `page_rendered` входят в отпечаток страниц
+(раздел 36.7), поэтому первая сборка после обновления генератора или правки хука полная
+(`Built 567 of 567 page(s)`, `reused: 0`), а следующая снова инкрементальная
+(`Built 0 of 567 page(s)`, `reused: 567`). Утилита переноса `tools/import-drupal.php` в сборке
+не участвует и в composer-скрипты не входит.
 
 Рабочая копия генератора — **другой проект**: правки в `C:\Work\forkgen` (и в `C:\Work\fj`)
 делаются только с разрешения владельца (раздел 11).
@@ -75,7 +81,7 @@
 ### 2.1 Меню левого сайдбара
 
 Меню собирается из контента, а не из шаблона: сайтовый блок `blocks.menu` в `site/routes.yaml`
-(разделы 32 и 35 спецификации ForkGen 1.9.0) и служебное дерево `site/content/_menu/`.
+(разделы 32 и 35 спецификации ForkGen 2.1.0) и служебное дерево `site/content/_menu/`.
 Состав прежний: «Главная» (осталась в шаблоне — ссылка с иконкой), шесть групп
 `<details class="nav-group">` — «1990–1993» (Хроника, Публикации, Решения), «Новости» (Лента
 новостей, Некрологи), «Публикации» (Слово депутату), «ВДК» (Объявления, Проекты, Протоколы,
@@ -96,9 +102,11 @@
   глубина объявленных `children` (раздел 35 спецификации): здесь два уровня — пункт и его
   подпункты; третий добавляется ещё одним `children` и шаблоном подпункта, печатающим
   `{{ children }}`.
-- «Новости» больше не открыты всегда: атрибута `open` в разметке нет, группу с текущей
-  страницей раскрывает `site/static/js/site.js`. Движок подсветку активного пункта не делает
-  (раздел 35.5 спецификации); ключ `template_current` — только если понадобится второму сайту.
+- «Новости» раскрыты на всех страницах: атрибут `open` в `<details class="nav-group">` группы
+  «Новости» добавляет при сборке хук `page_rendered` (раздел 2.2, раздел 36.5 спецификации);
+  группу с текущей страницей по-прежнему раскрывает `site/static/js/site.js` (атрибут `open`
+  ему не мешает). Движок подсветку активного пункта не делает (раздел 35.5 спецификации);
+  ключ `template_current` — только если понадобится второму сайту.
 - Новый пункт — новый каталог в `site/content/_menu/` с `menu.md`, `order.md` и (для ссылки)
   `href.md`; шаблоны при этом не правятся. Каталог `_menu` служебный: страниц генератор из
   него не делает (раздел 3.3 спецификации).
@@ -108,6 +116,31 @@
   вернул ключ `children` из 1.9.0.
 - Кэш: `menu.md` любого пункта (и подпункта) входит в отпечаток каждой страницы, поэтому его
   правка пересобирает все 567 страниц; правка любого шаблона `menu-*.html` — тоже.
+
+### 2.2 Хуки сборки
+
+Четыре хука ForkGen 2.1 (`site/config.php`, ключ `hooks`; спецификация — разделы 36 и 38):
+
+| Хук | Файл | Что делает |
+|---|---|---|
+| `field_text` | `site/hooks/field-text.php` | типографика полей `md`/`txt`: ` - ` → ` — `, парные прямые лапки → «ёлочки» (вложенные — „лапки“). Правится текст после маскирования разметки: блоки ``` / ~~~, `<pre>`, `<code>`, `<script>`, `<style>`, HTML-теги и комментарии, адреса ссылок Markdown, голые URL и `` `код` `` не меняются; поля `html` (`rubrics.html`, `body.html` галерей) хук не трогает. Нечётное число лапок в поле (такое одно — `news/deputaty-lensoveta-soberutsja-v-mariinskom-na-parlamentskij/body.md`) оставляет поле как есть. Замена идемпотентна |
+| `page_rendered` | `site/hooks/page-rendered.php` | добавляет `open` к `<details class="nav-group">`, за которым сразу идёт `<summary>Новости</summary>`: группа «Новости» раскрыта на всех 567 страницах генератора; разметка не совпала (переименовали пункт или шаблон) — хук ничего не меняет, сборка не падает |
+| `asset` | `site/hooks/asset.php` | `static/css/style.css` и `static/js/site.js` минифицируются (комментарии, отступы, пробелы вокруг `{ } ; , :`, хвостовая `;` перед `}`; в CSS сохраняются строки и `/*! … */`, в JS — переводы строк для ASI); все остальные ассеты копируются как есть. Внешних зависимостей нет |
+| `after_build` | `site/hooks/after-build.php` | пишет в корень сборки `CNAME` (`lensovet.su`), пустой `.nojekyll` и `robots.txt` (`User-agent: *`, `Disallow:`, `Sitemap: https://lensovet.su/sitemap.xml`); работает и в `build/`, и в `docs/` |
+
+- Минификация: `style.css` 56 205 → 36 745 байт, `site.js` 2 230 → 1 267 байт. Структура CSS
+  (последовательность селекторов и объявлений) после нормализации пробелов и хвостовых `;`
+  совпадает с исходником, `site.js` проходит `node --check`.
+- Типографика меняет видимый текст 133 полей из 1711 (`md`/`txt` в `site/content`): 115 полей
+  с «пробел-дефис-пробел» и 40 с прямыми лапками (пересекаются). Разметка — теги, адреса
+  ссылок, код — не изменилась: проверено сравнением до/после по всем 1711 файлам. Откат
+  обратим: достаточно убрать `field_text` из `hooks` в `site/config.php`.
+- Файлы `field_text` и `page_rendered` входят в отпечаток страниц (раздел 36.7): их правка
+  пересобирает все 567 страниц. `asset` и `after_build` в отпечаток не входят: ассеты проходят
+  хук `asset` на каждой сборке, `after_build` зовётся и при `reused: 567`.
+- Заглушки старых адресов (`site/publish/`) хук `page_rendered` не видит — это готовый HTML
+  оверлея; после `composer refresh-legacy` они собираются из `build/404.html` и тоже получают
+  `open` у «Новостей».
 
 ## 3. Модель контента сайта
 
@@ -557,8 +590,9 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 - Заглушка сохраняет старый заголовок и показывает текст «Страница переехала, см. по ссылке:
   «…»»; ссылка ведёт на актуальную страницу нового сайта. В `<head>` — `canonical` на новый
   адрес и `robots: noindex, follow`. В `sitemap.xml` заглушки не попадают.
-- Готовые заглушки лежат в `site/publish/` вместе с `CNAME` (`lensovet.su`) и пустым
-  `.nojekyll`; при локальной сборке и публикации оверлей копирует `tools/copy-publish.php`.
+- Готовые заглушки лежат в `site/publish/` (только они — `CNAME`, `.nojekyll` и `robots.txt`
+  пишет хук `site/hooks/after-build.php`); при локальной сборке и публикации оверлей копирует
+  `tools/copy-publish.php`.
   Пересобрать его после изменения `site/legacy.json`, `base_url` или `build/404.html` можно
   командой `composer refresh-legacy` (`php tools/build-legacy.php site/publish`).
 - Почему не контент генератора: каталог `site/content/node/59` генератор отклоняет
@@ -613,14 +647,15 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 | контент биографий | `site/content/bio/**` | 380 страниц и поля `image`, `smallimage`, `letter`, `sort_name` |
 | контент фотогалерей | `site/content/gallery/**` | 3 альбома, 290 снимков и 580 файлов (полные и уменьшенные) |
 | заглушки старых адресов | `site/legacy.json`, `site/publish/`, `tools/build-legacy.php`, `tools/copy-publish.php`, `composer.json` | 153 адреса Drupal: генератор не умеет каталоги с цифры, поэтому HTML собирается из `build/404.html` в `site/publish/` и копируется при сборке и публикации (раздел 5.14) |
-| сайтовый блок `menu` | `site/routes.yaml` (`blocks: menu`) | меню собирается из контента, а не из шаблона: `path: "/_menu[]"`, `where: { field: menu }`, `sort: order`, `children` (разделы 32 и 35 спецификации генератора 1.9.0) |
+| сайтовый блок `menu` | `site/routes.yaml` (`blocks: menu`) | меню собирается из контента, а не из шаблона: `path: "/_menu[]"`, `where: { field: menu }`, `sort: order`, `children` (разделы 32 и 35 спецификации генератора 2.1.0) |
 | пункты меню | `site/content/_menu/<пункт>/{menu,order,href}.md` | 27 каталогов: 9 пунктов верхнего уровня и 18 подпунктов в шести группах; `href.md` — у 21 ссылки, у групп его нет |
 | шаблоны меню | `site/templates/menu-{item,group,empty,link}.html` | ручные: пункт печатает `{{ children }}`, группа — `<details class="nav-group">`, ссылка — `site-nav__single`, подпункт — `<li><a>` |
 | регион `nav` | `site/mockups/site.html` → `site/templates/site/nav.html` | `{{ block.menu }}` вместо захардкоженных `<details>`-групп и ссылок (`composer mockups` обновил только регион `nav`: 24 региона из 6 макетов) |
 | подсветка меню | `site/static/js/site.js` | `aria-current="page"`, `is-active` у «Главной», раскрытие группы с текущей страницей по `location.pathname` |
-| зависимость | `composer.json`, `composer.lock` | `sergeyapavlov/forkgen` `^1.9` (1.9.0); `php-fork-join` — текущий `dev-master` |
-| документация генератора | `specs/spec.md`, `specs/user-guide.md` | копии из `../forkgen/docs` версии 1.9.0 (коммит `ff49840`) |
-| заглушки старых адресов | `site/publish/`, `docs/` | пересобраны `composer refresh-legacy` из нового `build/404.html`: в разметке меню нет атрибута `open` |
+| хуки сборки | `site/hooks/{field-text,page-rendered,asset,after-build}.php`, `site/config.php` (`hooks`) | типографика полей `md` (`field_text`), `open` у группы «Новости» (`page_rendered`), минификация `static/css/style.css` и `static/js/site.js` (`asset`), `CNAME`/`.nojekyll`/`robots.txt` (`after_build`) — раздел 2.2 |
+| зависимость | `composer.json`, `composer.lock` | `sergeyapavlov/forkgen` `^2.1` (2.1.0); `php-fork-join` — текущий `dev-master` |
+| документация генератора | `specs/spec.md`, `specs/user-guide.md` | копии из `../forkgen/docs` версии 2.1.0 |
+| заглушки старых адресов | `site/publish/`, `docs/` | пересобраны `composer refresh-legacy` из нового `build/404.html`: в разметке меню есть атрибут `open` у «Новостей», как и на страницах генератора |
 
 Примеры оформления сохранены специально: на них проверяются карточка ленты, рубрики и шапка
 материала, когда архивные тексты выглядят иначе.
@@ -629,14 +664,14 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 
 | Проверка | Результат |
 |---|---|
-| `php -l` (`tools/import-drupal.php`, `tools/import-biographies.php`, `tools/build-legacy.php`, `tools/check-paths.php`, `tools/copy-publish.php`, `tools/publish-docs.php`) | без ошибок |
+| `php -l` (`tools/import-drupal.php`, `tools/import-biographies.php`, `tools/build-legacy.php`, `tools/check-paths.php`, `tools/copy-publish.php`, `tools/publish-docs.php`, `site/hooks/*.php`, `site/config.php`) | без ошибок |
 | `--report` (только чтение) | отчёт записан, `site/content` не изменён |
 | `--write` | 77 материалов, 11 страниц, 484 файла, 38 заглушек (с тех пор заменены снимками, раздел 5.7), 2 ссылки на вложения `/files/` (стали относительными), 2 ссылки в отложенные материалы |
 | повторный `--write` + `composer build` (на момент переноса) | `Built 0 of 656 page(s)` — контент побайтно тот же |
-| `composer build` | 567 HTML генератора: 566 + `404.html`; оверлей `site/publish/` (155 файлов: 153 заглушки, `CNAME`, `.nojekyll`) копируется в `build/`. В `build/` 2084 файла и 720 HTML; в остальном — `sitemap.xml`, статика, 2 вложения, 27 снимков новостей и некрологов, 732 портрета, 14 заглушек `photo.svg` и 580 файлов фотогалерей |
-| `forkgen build --clean` | полная пересборка `Built 567 of 567 page(s)`, `reused: 0`; оверлей копируется заново (`Publish overlay: 155 files in build/ (155 copied, 0 unchanged, 0 removed)`) |
-| повторная сборка | `Built 0 of 567 page(s)`, `reused: 567`; `Publish overlay: 155 files in build/ (0 copied, 155 unchanged, 0 removed)` |
-| `composer publish` | `Built 567 of 567 page(s)`; `Publish overlay: 155 files in docs/`; `Checked 2819 paths in docs/`; в `docs/` 2084 файла и 720 HTML, есть `CNAME` (`lensovet.su`) и `.nojekyll` |
+| `composer build` | 567 HTML генератора: 566 + `404.html`; оверлей `site/publish/` (153 заглушки) копируется в `build/`, `CNAME`, `.nojekyll` и `robots.txt` пишет хук `after_build`. В `build/` 2085 файлов и 720 HTML; в остальном — `sitemap.xml`, статика (CSS и JS минифицированы), 2 вложения, 27 снимков новостей и некрологов, 732 портрета, 14 заглушек `photo.svg` и 580 файлов фотогалерей |
+| `forkgen build --clean` | полная пересборка `Built 567 of 567 page(s)`, `reused: 0`; оверлей копируется заново (`Publish overlay: 153 files in build/ (153 copied, 0 unchanged, 0 removed)`) |
+| повторная сборка | `Built 0 of 567 page(s)`, `reused: 567`; `Publish overlay: 153 files in build/ (0 copied, 153 unchanged, 0 removed)`; хуки `asset` и `after_build` отрабатывают снова (`style.css` и `site.js` в `build/` те же) |
+| `composer publish` | `Built 567 of 567 page(s)`; `Publish overlay: 153 files in docs/ (153 copied, 0 unchanged, 0 removed)`; `Checked 2820 paths in docs/`; в `docs/` 2085 файлов и 720 HTML, есть `CNAME` (`lensovet.su`), `.nojekyll` и `robots.txt` |
 | вложения `/files/` | `vdovin.pdf` и `ustavspb2.doc` есть в `build/news/<слаг>/`, ссылки в текстах относительные |
 | снимки новостей | 27 файлов (23 jpg, 3 png, 1 gif); все `<img src="…">` в `build/` находят файл; 2 заглушки остались (раздел 5.7) |
 | портреты | 366 биографий: `photo.jpg` + `photo-small.jpg` (732 файла), 14 заглушек `photo.svg`; все `<img src>` находят файл (раздел 5.11) |
@@ -645,10 +680,13 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 | некрологи | 16 страниц `/obituaries/<слаг>/`, рубрика `/tags/nekrologi/` показывает все 16; в `/news/` и на главной их нет (раздел 5.13) |
 | старые адреса | 153 заглушки; у каждой есть canonical на новый адрес, `noindex` и существующая целевая страница; в `sitemap.xml` их нет (раздел 5.14) |
 | `composer check` | 24 региона из 6 макетов (9 из них — `site.html`), расхождений нет |
-| меню | сайтовый блок `menu` — 9 пунктов верхнего уровня и 18 подпунктов в порядке `order.md`; `{{ block.menu }}` отрендерен на всех 567 страницах генератора и в 153 заглушках, и в `build/`, и в `docs/`; разметка меню совпадает с прежней, кроме `<details class="nav-group">` без `open` у «Новостей»; каталогов `_menu` в `build/` нет |
+| меню | сайтовый блок `menu` — 9 пунктов верхнего уровня и 18 подпунктов в порядке `order.md`; `{{ block.menu }}` отрендерен на всех 567 страницах генератора и в 153 заглушках, и в `build/`, и в `docs/`; группа «Новости» раскрыта (`<details class="nav-group" open>`) на всех страницах и в заглушках (хук `page_rendered`; заглушки пересобраны `refresh-legacy`), остальные группы — без `open`; каталогов `_menu` в `build/` нет |
 | инкрементальная сборка и меню | правка метки подпункта (`_menu/novosti/nekrologi/menu.md`) пересобирает все страницы (`Built 567 of 567 page(s)`, `reused: 0`) — `block.menu` стоит в шаблоне каждой; после возврата метки снова `Built 567 of 567`; без правок — `Built 0 of 567 page(s)`, `reused: 567` |
-| JS меню | `site/static/js/site.js` проверен на заглушках DOM (`node --check` и прогон сценариев `/news/page/2/`, `/tags/hronika/`, `/`, `/about/`): `aria-current`, `is-active`, раскрытие группы |
-| `composer check-paths` | 2819 путей в `build/` (и столько же в `docs/`); кириллицы, заглавных и пробелов нет; `CNAME` и `.nojekyll` — разрешённые исключения в корне |
+| JS меню | `site/static/js/site.js` проверен на заглушках DOM (`node --check` и прогон сценариев `/news/page/2/`, `/tags/hronika/`, `/`, `/about/`): `aria-current`, `is-active`, раскрытие группы; минифицированный `build/static/js/site.js` (1 267 байт) проходит `node --check` |
+| `composer check-paths` | 2820 путей в `build/` (и столько же в `docs/`); кириллицы, заглавных и пробелов нет; `CNAME` и `.nojekyll` — разрешённые исключения в корне, `robots.txt` проходит общее правило |
+| типографика (`field_text`) | 133 поля из 1711 изменены (115 с ` - `, 40 с прямыми лапками, пересекаются); теги, адреса ссылок и код не изменились (сравнение до/после по всем 1711 файлам); поле с нечётным числом лапок (`news/deputaty-lensoveta-soberutsja-v-mariinskom-na-parlamentskij/body.md`) оставлено как есть; повторный прогон изменений не даёт |
+| минификация (`asset`) | `style.css` 56 205 → 36 745 байт, `site.js` 2 230 → 1 267 байт; селекторы и объявления CSS совпадают с исходником (после нормализации пробелов и хвостовых `;`), `node --check` для `site.js` — без ошибок; остальные ассеты (портреты, снимки, вложения) побайтно равны исходникам |
+| хуки (`page_rendered`, `after_build`) | `<details class="nav-group" open>` у «Новостей» на всех 567 страницах и в 153 заглушках; в `build/` и `docs/` есть `CNAME` (`lensovet.su`, 12 байт, перевод строки LF), пустой `.nojekyll` и `robots.txt` (66 байт, ссылка на `sitemap.xml`) |
 | ссылки в собранном HTML | 72 884 внутренних вхождения (абсолютные и относительные), битых 0 (скрипт `var/check-build-links.php` по `build/`) |
 | рубрики | 32 страницы `/tags/<слаг>/`, индекс `/tags/` |
 | лента | 66 записей, 3 страницы `/news/`, `page/2…3` (25, 25, 16 материалов); 16 некрологов — в `/obituaries/` |
@@ -677,8 +715,9 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 3. **Даты публикации** — если понадобятся: `created` есть в дампе, порядок ленты с ним совпадает;
    тогда вернуть `<time>` в шаблоны и макет, добавить `date.md` записям и `sort: date`.
 4. **`base_url`** в `site/routes.yaml` — установлен `https://lensovet.su`; от него зависят
-   canonical, `sitemap.xml` и адреса в заглушках. При смене домена: поправить `base_url`,
-   выполнить `composer refresh-legacy`, затем `composer build` и `composer publish`.
+   canonical, `sitemap.xml` и адреса в заглушках. Тот же домен записан в `$domain` хука
+   `site/hooks/after-build.php` (`CNAME` и `robots.txt`). При смене домена: поправить `base_url`
+   и `$domain`, выполнить `composer refresh-legacy`, затем `composer build` и `composer publish`.
 5. **Git.** История переноса: (а) `tools/import-drupal.php`, `site/routes.yaml`, шаблоны, макет,
    `README.md`, `specs/project-spec.md`, `node_id.md` примеров; (б) контент
    `site/content/news|bio|info/**`, `site/content/.import.json` и вложения `.pdf`/`.doc`; (в) `9e2be06` —
@@ -688,22 +727,23 @@ php tools/import-drupal.php --write               # тот же отчёт + к�
 6. **`rubrics.html`** — временная мера: генератор пока не умеет печатать значение поля ссылкой
    (`{{ tags|links }}` — задание §30 спеки ForkGen, версия 1.3). Когда появится, поле удаляется
    без правок вёрстки; до тех пор `tags.md` и `rubrics.html` надо держать согласованными.
-7. **Публикация.** GitHub Pages: ветка `master`, каталог `/docs`, домен `lensovet.su` (файл
-   `CNAME` и пустой `.nojekyll` в корне сайта). Перед публикацией — `composer publish`, затем
-   коммит изменений `site/`, `tools/`, `specs/` и `docs/`.
+7. **Публикация.** GitHub Pages: ветка `master`, каталог `/docs`, домен `lensovet.su` (файлы
+   `CNAME`, `.nojekyll` и `robots.txt` в корне сайта пишет хук `site/hooks/after-build.php`).
+   Перед публикацией — `composer publish`, затем коммит изменений `site/`, `tools/`, `specs/` и `docs/`.
 8. **Меню.** Левое меню собирается сайтовым блоком `menu` из `site/content/_menu/` с ключом
-   `children` (ForkGen 1.9.0, разделы 2.1 и 35 спецификации): группы `<details>` сохранены,
-   «Новости» раскрывает JS, а не атрибут `open`. Активный пункт движок не подсвечивает —
-   `aria-current` и раскрытие группы делает `site/static/js/site.js`; ключ `template_current`
-   появится, только если понадобится второму сайту (раздел 35.8 спецификации). Новый пункт —
-   новый каталог в `_menu` (раздел 2.1), шаблон при этом не правится.
+   `children` (ForkGen 2.1.0, разделы 2.1 и 35 спецификации): группы `<details>` сохранены,
+   «Новости» раскрыты атрибутом `open`, который ставит хук `page_rendered`. Активный пункт движок
+   не подсвечивает — `aria-current` и раскрытие группы с текущей страницей делает
+   `site/static/js/site.js`; ключ `template_current` появится, только если понадобится второму
+   сайту (раздел 35.8 спецификации). Новый пункт — новый каталог в `_menu` (раздел 2.1),
+   шаблон при этом не правится.
 
 ## 9. Как воспроизвести
 
 ```powershell
 composer install
 composer mockups                    # site/mockups/*.html -> site/templates/*/
-composer build                      # build/ — готовый сайт + оверлей site/publish/ (153 заглушки, CNAME, .nojekyll)
+composer build                      # build/ — готовый сайт + оверлей site/publish/ (153 заглушки); CNAME, .nojekyll, robots.txt — хук after_build
 composer publish                    # docs/ — чистый снимок для GitHub Pages + оверлей + проверка путей
 composer check                      # шаблоны совпадают с макетами
 composer check-paths                # в build/ только строчная латиница
@@ -711,9 +751,9 @@ php tools/check-paths.php docs      # то же для опубликованн�
 composer serve                      # http://localhost:8000 с пересборкой
 ```
 
-`composer build` — это `forkgen build` и копирование оверлея `tools/copy-publish.php`;
-`composer publish` пересобирает чистый `docs/` (`--output-dir=docs --clean`), копирует туда
-тот же оверлей и проверяет пути. Если меняли `site/legacy.json`, `base_url` или
+`composer build` — это `forkgen build` (с хуками из `site/config.php`) и копирование оверлея
+`tools/copy-publish.php`; `composer publish` пересобирает чистый `docs/` (`--output-dir=docs
+--clean`), копирует туда тот же оверлей и проверяет пути. Если меняли `site/legacy.json`, `base_url` или
 `build/404.html`, сначала пересоберите заглушки: `composer refresh-legacy`
 (`php tools/build-legacy.php site/publish`), затем `composer build` и `composer publish`.
 
@@ -725,7 +765,7 @@ composer serve                      # http://localhost:8000 с пересбор�
 | Путь | Что это |
 |---|---|
 | `site/routes.yaml` | маршруты, коллекции `tags` и `bios`, `base_url` |
-| `site/config.php` | каталоги, инкрементальная сборка, sitemap |
+| `site/config.php` | каталоги, инкрементальная сборка, sitemap, карта хуков `hooks` |
 | `site/content/news/` | лента и 61 архивный материал + 5 примеров оформления; у двух записей — вложения `.pdf`/`.doc` |
 | `site/content/obituaries/` | 16 некрологов (`/obituaries/<слаг>/`), 4 портрета в каталогах записей |
 | `site/content/bio/` | 380 биографий (`/bio/<слаг>/`), индекс списка и портреты в каталогах |
@@ -733,7 +773,8 @@ composer serve                      # http://localhost:8000 с пересбор�
 | `site/content/.import.json` | манифест переноса, нужен для повторного `--write` |
 | `site/content/_menu/`, `site/templates/menu-*.html` | пункты левого меню (27 каталогов: `menu.md`, `order.md`, `href.md`; служебное дерево, страниц не даёт) и его шаблоны `menu-item`, `menu-group`, `menu-empty`, `menu-link` (раздел 2.1) |
 | `site/legacy.json` | карта старых адресов Drupal → новые страницы (153 записи) |
-| `site/publish/` | оверлей публикации: 153 заглушки старых адресов, `CNAME` (`lensovet.su`), `.nojekyll` |
+| `site/publish/` | оверлей публикации: 153 заглушки старых адресов (служебные файлы GitHub Pages пишет хук `after_build`) |
+| `site/hooks/` | хуки сборки: `field-text.php` (типографика полей `md`), `page-rendered.php` (`open` у группы «Новости»), `asset.php` (минификация `style.css` и `site.js`), `after-build.php` (`CNAME`, `.nojekyll`, `robots.txt`) — раздел 2.2 |
 | `site/mockups/*.html` | макеты страниц — источник шаблонов |
 | `site/templates/` | шаблоны блоков (генерируются и коммитятся); `bio/*` — ручные |
 | `site/templates/bio/` | страница депутата, список и алфавит: page, list, letters, people-* |
@@ -747,7 +788,7 @@ composer serve                      # http://localhost:8000 с пересбор�
 | `tools/publish-docs.php` | публикация: `forkgen build --output-dir=docs --clean` → оверлей → `check-paths docs`; `composer publish` |
 | `tools/check-paths.php` | проверка имён в `build/` или `docs/` (`[DIR]`, по умолчанию `build`): только строчная латиница |
 | `var/import-report.md`, `var/portrait-import-report.md` | отчёты последних прогонов (в git не попадают) |
-| `specs/spec.md`, `specs/user-guide.md` | документация ForkGen 1.9.0 (коммит `ff49840`) |
+| `specs/spec.md`, `specs/user-guide.md` | документация ForkGen 2.1.0 (копии из `../forkgen/docs`) |
 | `specs/url-renames.md` | старые и новые URL рубрик, галерей, биографий и некрологов для редиректов 301 |
 | `specs/legacy-urls.md` | адреса Drupal → заглушки и новые URL |
 | `docs/` | опубликованный снимок сайта для GitHub Pages (ветка `master`, каталог `/docs`); пересобирается `composer publish` |

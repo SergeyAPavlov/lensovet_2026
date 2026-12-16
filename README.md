@@ -1,7 +1,7 @@
 # Ленсовет
 
 Сайт «Ленсовет» на статическом генераторе
-[ForkGen](https://github.com/SergeyAPavlov/forkgen-ssg) 1.9.0: страницы собираются
+[ForkGen](https://github.com/SergeyAPavlov/forkgen-ssg) 2.1.0: страницы собираются
 из Markdown-контента и HTML-шаблонов в готовый каталог `build/`, без базы данных и PHP на
 хостинге. Для GitHub Pages сайт публикуется снимком в `docs/` командой `composer publish`.
 
@@ -12,7 +12,7 @@
 - соседние рабочие копии зависимостей (см. `composer.json`, репозитории типа `path`):
 
   ```
-  C:\Work\forkgen   — генератор, пакет sergeyapavlov/forkgen 1.9.0
+  C:\Work\forkgen   — генератор, пакет sergeyapavlov/forkgen 2.1.0
   C:\Work\fj        — sergeyapavlov/php-fork-join, dev-master
   C:\Work\lensovet  — этот проект
   ```
@@ -33,7 +33,7 @@ composer build        # сборка сайта в build/
 
 | Команда | Что делает |
 |---|---|
-| `composer build` | собрать сайт в `build/` и скопировать оверлей `site/publish/` (CNAME, `.nojekyll`, заглушки старых адресов) |
+| `composer build` | собрать сайт в `build/` (хуки пишут `CNAME`, `.nojekyll`, `robots.txt` и минифицируют CSS/JS) и скопировать оверлей `site/publish/` — 153 заглушки старых адресов |
 | `composer publish` | пересобрать чистый `docs/` и скопировать туда `site/publish/` — снимок для GitHub Pages |
 | `composer refresh-legacy` | пересобрать заглушки старых адресов в `site/publish/` после правки `site/legacy.json`, `base_url` или `build/404.html` |
 | `composer serve` | собрать и поднять dev-сервер на <http://localhost:8000> с пересборкой при изменениях |
@@ -48,7 +48,7 @@ composer build        # сборка сайта в build/
 `php tools/build-legacy.php site/publish`.
 
 `composer build` и `composer publish` запускают ForkGen через `tools/forkgen-quiet.php`:
-в ForkGen 1.9.0 нет `--quiet`/`--verbose`, поэтому обёртка убирает из отчёта только
+в ForkGen 2.1.0 нет `--quiet`/`--verbose`, поэтому обёртка убирает из отчёта только
 строки `skipped: … (unchanged)` инкрементальной сборки (и пустой заголовок `skipped:`),
 оставляя сводку, ошибки, предупреждения и причины `no route`/`uses now`.
 
@@ -105,10 +105,15 @@ site/
     listing.html        лента и разделы: open, list, list-empty, foot
     term.html           рубрика: open
     tags.html           индекс рубрик: open, item, foot
-  publish/              оверлей публикации: CNAME, .nojekyll и заглушки старых адресов
+  hooks/                хуки сборки (разделы 36 и 38 спецификации):
+    field-text.php      типографика полей md/txt: «ёлочки» вместо прямых лапок, тире вместо « - »
+    page-rendered.php   раскрывает группу меню «Новости»: <details class="nav-group" open>
+    asset.php           минифицирует static/css/style.css и static/js/site.js, остальное копирует
+    after-build.php     пишет в корень сборки CNAME, .nojekyll и robots.txt
+  publish/              оверлей публикации: 153 заглушки старых адресов Drupal (node/…, taxonomy/…, image/, forum/)
 specs/
-  spec.md               спецификация ForkGen 1.9.0
-  user-guide.md         руководство пользователя ForkGen 1.9.0
+  spec.md               спецификация ForkGen 2.1.0
+  user-guide.md         руководство пользователя ForkGen 2.1.0
   project-spec.md       спецификация сайта и переноса архива
   url-renames.md        таблица старых и новых URL (редиректы 301)
   legacy-urls.md        адреса Drupal → страницы-заглушки и новые URL
@@ -156,8 +161,10 @@ var/                    кэш инкрементальной сборки (в g
   него не делает. Метка `menu.md` входит в отпечаток каждой страницы, поэтому её правка
   пересобирает весь сайт. Активный пункт движок не подсвечивает: `aria-current` (и
   `is-active` у «Главной»), раскрытие группы с текущей страницей и раздел на страницах
-  пагинации делает `site/static/js/site.js` по `location.pathname` — поэтому группа
-  «Новости» раскрывается на своих страницах, а не стоит открытой везде.
+  пагинации делает `site/static/js/site.js` по `location.pathname`. Группа «Новости»
+  раскрыта на всех страницах: атрибут `open` в `<details class="nav-group">` добавляет при
+  сборке хук `page_rendered` (раздел 36.5 спецификации); JS по-прежнему раскрывает группу
+  с текущей страницей (например, «Фотогалереи» на `/gallery/…`) и не мешает атрибуту `open`.
 - Материал (`/news/<слаг>/`) — блоки `article/open`, `article/body` и закрывающий
   `home/foot`: крошки, рубрики, текст в `.prose`. Поля материала: `title`, `node_id`
   (друпаловский nid — порядок ленты), `tags` (значения через запятую — из них строятся
@@ -217,8 +224,16 @@ var/                    кэш инкрементальной сборки (в g
   `site/publish/taxonomy/term/49/index.html` и т. п. Карта — `site/legacy.json`, таблица —
   `specs/legacy-urls.md`; в `sitemap.xml` заглушки не входят.
 - `base_url` в `site/routes.yaml` равен `https://lensovet.su`: от него зависят `page.url`
-  в `<link rel="canonical">`, `build/sitemap.xml` и canonical заглушек. Домен также указан
-  в `site/publish/CNAME`.
+  в `<link rel="canonical">`, `build/sitemap.xml` и canonical заглушек. Тот же домен записан
+  в `site/hooks/after-build.php`: хук пишет из него `CNAME` и `robots.txt`.
+- Хуки сборки (`site/hooks/`, разделы 36 и 38 спецификации) подключены в `site/config.php`:
+  `field_text` делает типографику полей `md` (прямые лапки → «ёлочки», ` - ` → ` — `; теги,
+  атрибуты, ссылки, URL и код не меняются, поля `html` не трогаются), `page_rendered`
+  раскрывает группу меню «Новости», `asset` минифицирует `static/css/style.css` и
+  `static/js/site.js` (остальные ассеты — портреты, снимки, вложения — копируются как есть),
+  `after_build` пишет в корень сборки `CNAME`, пустой `.nojekyll` и `robots.txt` со ссылкой на
+  `sitemap.xml`. Файлы хуков `field_text` и `page_rendered` входят в отпечаток страниц, поэтому
+  их правка пересобирает сайт целиком; ассеты проходят хук `asset` на каждой сборке.
 
 ## Рабочий цикл
 
@@ -240,9 +255,11 @@ var/                    кэш инкрементальной сборки (в g
 
 1. `php vendor/bin/forkgen build --config=site/config.php --output-dir=docs --clean` —
    собирает актуальный сайт в чистый `docs/` (так `docs/` не смешивается со
-   спецификациями — они лежат в `specs/`).
-2. `php tools/copy-publish.php docs` — копирует оверлей `site/publish/`: `CNAME` с доменом
-   `lensovet.su`, пустой `.nojekyll` (отключает обработку Jekyll) и 153 заглушки старых
+   спецификациями — они лежат в `specs/`). Хук `after_build` пишет в корень `docs/` файлы
+   GitHub Pages: `CNAME` с доменом `lensovet.su`, пустой `.nojekyll` (отключает обработку
+   Jekyll) и `robots.txt` со ссылкой на `sitemap.xml`; хук `asset` — минифицированные
+   `static/css/style.css` и `static/js/site.js`.
+2. `php tools/copy-publish.php docs` — копирует оверлей `site/publish/`: 153 заглушки старых
    адресов. Скрипт не перезаписывает чужие файлы: если путь в цели занят не прежней копией
    оверлея, он выводит конфликты и останавливается; манифесты копий лежат в
    `var/publish-copies/` (в git не попадают).
@@ -250,7 +267,8 @@ var/                    кэш инкрементальной сборки (в g
    цифры, `-`, `_` и `.` (кроме технических `CNAME` и `.nojekyll` в корне).
 
 Локальная сборка `composer build` копирует тот же оверлей в `build/` через
-`tools/copy-publish.php build`.
+`tools/copy-publish.php build`; `CNAME`, `.nojekyll` и `robots.txt` в `build/` пишет тот же
+хук `after_build`.
 
 ## Чего пока нет
 
@@ -333,7 +351,7 @@ php tools/import-drupal.php --write      # тот же отчёт + контен
 - В макетах стоят плейсхолдеры (`{{ title|text }}`, `{{ items }}`), поэтому файл макета в
   браузере показывает их как текст. Готовую страницу смотрите в `build/index.html` или через
   `composer serve`. Каркас в макетах страниц не дублируется — он подключается из `site.html`.
-- Спецификации в `specs/` — копия документации генератора версии 1.9.0 в редакции коммита
-  `ff49840` (и проектные документы сайта); при обновлении ForkGen обновите и её (источник:
-  `../forkgen/docs`). `docs/` — опубликованный снимок сайта для GitHub Pages, его
-  пересобирает `composer publish`.
+- Спецификации в `specs/` — копия документации генератора версии 2.1.0 (`spec.md`,
+  `user-guide.md` из `../forkgen/docs`) и проектные документы сайта; при обновлении ForkGen
+  обновите и её. `docs/` — опубликованный снимок сайта для GitHub Pages, его пересобирает
+  `composer publish`.

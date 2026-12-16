@@ -16,4 +16,13 @@ return [
     'incremental'   => true,
     'sitemap'       => true,
     'languages'     => ['ru'],
+    // Хуки сборки (specs/spec.md, раздел 36): типографика текстов, раскрытая группа меню
+    // «Новости», минификация css/js и служебные файлы GitHub Pages в корне сборки
+    // (CNAME, .nojekyll, robots.txt). Файлы хуков — в site/hooks/.
+    'hooks'         => [
+        'field_text'    => __DIR__ . '/hooks/field-text.php',
+        'page_rendered' => __DIR__ . '/hooks/page-rendered.php',
+        'asset'         => __DIR__ . '/hooks/asset.php',
+        'after_build'   => __DIR__ . '/hooks/after-build.php',
+    ],
 ];

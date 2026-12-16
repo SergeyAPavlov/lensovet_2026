@@ -1,7 +1,7 @@
 # ForkGen — user guide
 
 How to build a static site **without changing any code**: the content model, the routing
-schema, templates, configuration and commands. Version 1.9.0. This is a user-facing document;
+schema, templates, configuration and commands. Version 2.1.0. This is a user-facing document;
 the full normative specification is [`spec.md`](spec.md) (in Russian).
 
 ## 1. What it is and what you need
@@ -143,6 +143,8 @@ The file returns an array. Relative paths are resolved against the directory of 
 | `languages` | no | language codes; non-empty list, first is the default language |
 | `mockups_dir` | no | mockups directory of the `mockups` command; the build never reads it |
 | `log` | no | logging: stderr threshold `level` (default `report`) and files `files` (path => list of levels), section 14 |
+| `data_dir` | no | directory of data files: `data.<path>` (section 18) |
+| `hooks` | no | map of hook name => `.php` file: `field_text`, `page_rendered`, `asset`, `after_build` (section 19) |
 
 Example (from the demo):
 
@@ -209,6 +211,12 @@ Rules and invariants:
   path => non-empty list of levels). A child config replaces the whole `log` block. A log file
   must not be inside `output_dir`; unknown keys and unknown levels are errors. Log files from
   the config are appended to and their directories are created.
+- `data_dir` must exist, joins the location invariants and is protected from `--clean` like
+  `assets_dir`; its files are described in section 18.
+- `hooks` is a map of hook name => path of a `.php` file, resolved against the config
+  directory; a child config replaces the whole map. A hook file must not be inside `output_dir`;
+  the file itself is loaded at the start of a build, so a missing file or a file that returns
+  no function is a build error (section 19).
 
 ## 5. Content model
 
@@ -268,7 +276,8 @@ listed in `skipped`, and never copied. A block may point at it explicitly via `p
 Every content file other than `md`/`html`/`txt` is copied to the output with the same path
 (`content/blog/hello/cover.jpg` → `build/blog/hello/cover.jpg`). Hidden files and directories
 (starting with `.`) are ignored. A graphic file whose base name is a field name is also a
-field — see section 5.6.
+field — see section 5.6. The `asset` hook (section 19) replaces this copy, for the files of
+the content tree and for the files of `assets_dir` alike.
 
 ### 5.6 Image fields
 
@@ -445,6 +454,7 @@ broken include is reported before the build.
 | `page.alternate.<code>` | `/en/blog/` | link to the same page in language `<code>` |
 | `env.<NAME>` | `production` | environment variable from the `env` allowlist |
 | `block.<name>` | `<nav>…</nav>` | HTML of a site block from `blocks` in routes.yaml (§15) |
+| `data.<path>` | `<p>…</p>` | HTML of a data file from `data_dir`: `faq.md` is `data.faq` (§18) |
 | `now` | `2026-12-10T12:34:56Z` | build moment, one value per build |
 
 Times are always ISO-8601 UTC. `now` is one per build and overridden by `--now=…`. `site.*`
@@ -672,11 +682,16 @@ content of fields, templates with their include closure, `routes.yaml` and the `
 values). If the key matches and `index.html` is in place, the page is not rendered — the
 report shows `reused: N`. Pages that read `now`/`dir.mtime` are never cached (`uses now`).
 A site block with `children` adds the fields and the templates of every submenu level to the
-key of every page (§15.1). `--clean` wipes both the output and the cache.
+key of every page (§15.1). Every file of `data_dir` and the `field_text` and `page_rendered`
+hook files enter the key of every page as well (§18, §19); `asset` and `after_build` do not, so
+editing them leaves every page reused while the new hooks process the assets and run on the
+same build. `--clean` wipes both the output and the cache.
 
 `forkgen serve` builds incrementally, starts `php -S 127.0.0.1:<port> -t <output_dir>` and
-rebuilds when a source changes (polling every 250 ms). There is no live reload — refresh the
-page manually. A failing build is printed and the server keeps running.
+rebuilds when a source changes (polling every 250 ms): a content file, `data_dir`, a hook file.
+A hook file is loaded again on every rebuild, so editing an existing hook works without a
+restart; adding a hook name is a config change. There is no live reload — refresh the page
+manually. A failing build is printed and the server keeps running.
 
 ## 14. The report and errors
 
@@ -1142,3 +1157,126 @@ album:
 The loader keeps one plan to one target directory, reads the top level of the source only
 and knows the raster formats of section 5.6 (`jpg`, `jpeg`, `png`, `gif`, `webp`). It is an
 import tool, not a part of `build`: `forkgen build` never runs it.
+
+## 18. Data files (`data_dir`)
+
+Shared values that belong to no page (a footer FAQ, navigation labels, a legal text) live in
+`data_dir`:
+
+```php
+'data_dir' => __DIR__ . '/data',
+```
+
+A file becomes a built-in value `data.<path>`: the name is the path without the extension,
+the segments joined with dots.
+
+```
+site/data/faq.md           → {{ data.faq }}
+site/data/nav/label.txt    → {{ data.nav.label }}
+site/data/legal/terms.html → {{ data.legal.terms }}
+```
+
+- Formats are the field formats: `.md` is Markdown with GFM, `.html` is inserted as it is,
+  `.txt` becomes paragraphs. `{{ data.faq }}` inserts HTML, `{{ data.faq|text }}` strips the
+  tags; `|links` is refused for a data value.
+- `data.*` works in any template, partial, wrapper and empty state — no `path` is needed.
+- Names are validated like field names, segment by segment (lowercase letters, digits, `-`,
+  `_`, starting with a letter); `_` and `.` entries are skipped; another extension, a bad name
+  or two files with one name (`.md` and `.html`) fail validation with one message per file.
+- There are no per-language data translations: `data.*` is the same in every language version.
+- `data` is a reserved name since 2.0: a field file or fenced div `data`, a route block or site
+  block named `data`, `where.field: data`, `sort: data` and a `vars` entry `data` are
+  validation errors.
+- Every file of `data_dir` is part of the incremental key of every page, so editing a data file
+  rebuilds the whole site. `forkgen serve` watches the directory.
+- A data file passes the `field_text` hook (section 19) before it is rendered.
+
+## 19. Build hooks (`hooks`)
+
+Four points where your own PHP changes what the build produces:
+
+```php
+'hooks' => [
+    'field_text'    => __DIR__ . '/hooks/field-text.php',
+    'page_rendered' => __DIR__ . '/hooks/page-rendered.php',
+    'asset'         => __DIR__ . '/hooks/asset.php',
+    'after_build'   => __DIR__ . '/hooks/after-build.php',
+],
+```
+
+Each file returns an anonymous function and receives the build `Logger` as its second argument.
+The files are loaded at the start of every build, before the schema, `data_dir` and `--clean`:
+a missing or broken hook stops the build before anything is deleted or written.
+
+- `field_text(ForkGen\Hook\FieldText $field, ForkGen\Log\Logger $logger): string` — the text of
+  a field file (or data file) after normalization and before rendering, the fence check, the
+  collection index and `|links` read it. `$field` has `name`, `file` (the path diagnostics
+  show), `format` (`md`, `html`, `txt`), `lang` (a translation code or `null`) and `text`.
+- `page_rendered(ForkGen\Hook\PageResult $page, ForkGen\Log\Logger $logger): void` — the HTML of
+  a page after its fork and before the file is written. `$page` has `url`, `file` (relative to
+  `output_dir`), `lang` and the mutable `html`: `$page->html = str_replace(…, $page->html);`.
+- `asset(ForkGen\Hook\Asset $asset, ForkGen\Log\Logger $logger): void` — every asset instead of
+  the plain copy: a file next to a page (a cover, a gallery photo) and a file of `assets_dir`.
+  `$asset` has `from` (the absolute path of the source), `to` (the absolute path of the output
+  file, whose directory already exists), `file` (the output file relative to `output_dir`),
+  `kind` (`content` or `assets`) and `lang` (the code of a language copy of the content tree,
+  `null` for the base copy and for `assets_dir`). What ends up in the output is yours: write
+  `$asset->to` yourself, write other bytes, write extra files next to it or write nothing and
+  skip the asset. The collision with a page (`Output collision: "…" is already written by a
+  page.`) is checked before the hook is called, so `$asset->to` never belongs to a page.
+- `after_build(ForkGen\Config\SiteConfig $config, ForkGen\Log\Logger $logger): void` — once, after
+  the pages, the sitemap and the assets, only when no page failed. A build that reuses every
+  page calls it too. A failure is a build error (exit code 1) and nothing is rolled back.
+
+Example — a year placeholder in every text field and data file:
+
+```php
+// hooks/field-text.php
+use ForkGen\Hook\FieldText;
+use ForkGen\Log\Logger;
+
+return static function (FieldText $field, Logger $logger): string {
+    return str_replace('{{year}}', '2026', $field->text);
+};
+```
+
+Example — a style sheet of `assets_dir` loses its comments and line breaks, a source map is
+not published at all, every other asset is copied as it is:
+
+```php
+// hooks/asset.php
+use ForkGen\Hook\Asset;
+use ForkGen\Log\Logger;
+
+return static function (Asset $asset, Logger $logger): void {
+    if (str_ends_with($asset->file, '.map')) {
+        return;
+    }
+
+    if ($asset->kind === Asset::ASSETS && str_ends_with($asset->file, '.css')) {
+        $css = (string) preg_replace('~/\*.*?\*/~s', '', (string) file_get_contents($asset->from));
+        file_put_contents($asset->to, trim((string) preg_replace('/\s*\R\s*/', ' ', $css)));
+
+        return;
+    }
+
+    copy($asset->from, $asset->to);
+};
+```
+
+Rules and limits:
+
+- A hook file is self-contained: it returns a closure with its settings captured by `use` and
+  declares no named functions or classes (`serve` loads it again on every rebuild). Only the
+  hook file is hashed: editing `field_text` or `page_rendered` rebuilds the whole site; editing
+  `asset` or `after_build` leaves every page reused, while the new hooks process the assets and
+  run on the same build; a helper file included by a hook needs `--clean` or a touch of the hook
+  file.
+- A `field_text` failure stops validation for `.md` files, collection values and data files,
+  and fails only the page for `.html` and `.txt` fields. A `page_rendered` failure fails only
+  that page. An `asset` or `after_build` failure fails the build (`Hook "asset" failed for
+  "static/css/site.css": …`, exit code 1) and nothing is rolled back: the pages, the cache and
+  the assets already written stay where they are.
+- Hooks are loaded from the config on start: `forkgen serve` watches the hook files and reloads
+  them per rebuild, but adding a hook name (or removing one) needs a restart.
+- There are no hooks for directories or computed fields.

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "078be239a702669d0f1b62fc41a3bc83",
+    "content-hash": "44ea14c638add75f4059292ad2207151",
     "packages": [
         {
             "name": "dflydev/dot-access-data",
@@ -484,11 +484,11 @@
         },
         {
             "name": "sergeyapavlov/forkgen",
-            "version": "1.9.0",
+            "version": "2.1.0",
             "dist": {
                 "type": "path",
                 "url": "../forkgen",
-                "reference": "ff4984095c07eebe77cae968f437054c65c071dd"
+                "reference": "8c55a6e5163e00005372cd318253a821c9aec416"
             },
             "require": {
                 "league/commonmark": "^2.4",

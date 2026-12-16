@@ -5,7 +5,8 @@ declare(strict_types=1);
 // Публикация сайта для GitHub Pages (ветка master, каталог /docs):
 //   1. forkgen build --config=site/config.php --output-dir=docs --clean через
 //      tools/forkgen-quiet.php (краткий отчёт без строк unchanged);
-//   2. копирование оверлея site/publish/ (CNAME, .nojekyll, заглушки старых адресов);
+//   2. копирование оверлея site/publish/ (153 заглушки старых адресов; CNAME, .nojekyll и
+//      robots.txt пишет хук after-build.php на шаге 1);
 //   3. проверка имён путей в docs/.
 //
 // Запуск: composer publish или php tools/publish-docs.php.

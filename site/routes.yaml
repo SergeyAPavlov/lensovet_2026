@@ -36,6 +36,32 @@ collections:
     source: "/bio/*"
     field: letter
 
+# Сайтовые блоки (specs/spec.md, раздел 32): меню левого сайдбара рендерится один раз
+# на каждой странице и вставляется в шаблон через {{ block.menu }}. Пункты — каталоги
+# служебного дерева content/_menu/<пункт>/ (страниц не дают): метка пункта — menu.md,
+# адрес относительно корня сайта — href.md, порядок — order.md. Пункт без menu.md в меню
+# не попадает, поэтому состав и порядок меню правятся контентом, а не шаблоном.
+# Ключ children (раздел 35) даёт подменю: группа — каталог с подкаталогами-пунктами
+# (обёртка menu-group, <details class="nav-group">), ссылка — каталог без них (empty:
+# menu-empty, одиночная ссылка site-nav__single). Глубина меню — глубина объявленных
+# children: здесь их два уровня — пункт и его подпункты; третий уровень — ещё один
+# children у первого и шаблон подпункта, печатающий {{ children }}.
+blocks:
+  menu:
+    path: "/_menu[]"
+    repeat: all
+    where: { field: menu }
+    sort: order
+    template: menu-item
+    separator: "\n\n      "
+    children:
+      template: menu-link
+      where: { field: menu }
+      sort: order
+      wrap: menu-group
+      empty: menu-empty
+      separator: "\n          "
+
 routes:
   # Главная: первый экран, лента новостей и блок «С чего начать» берутся из макета
   # site/mockups/home.html (templates/home/*), каркас — из mockups/site.html

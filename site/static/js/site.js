@@ -26,3 +26,25 @@
     if (event.key === 'Escape') setNav(false);
   });
 }());
+
+/* Меню: пункт текущей страницы получает aria-current, а группа с ним раскрывается
+   (<details class="nav-group">); на главной ссылка «Главная» получает класс is-active.
+   Хвост page/N/ у страниц пагинации отбрасывается, чтобы подсвечивался раздел.
+   Разметку меню собирает сайтовый блок menu (site/routes.yaml, шаблоны menu-*). */
+(function () {
+  var nav = document.querySelector('.site-nav');
+  if (!nav) return;
+
+  var path = location.pathname.replace(/page\/\d+\/$/, '');
+
+  Array.prototype.forEach.call(nav.querySelectorAll('a[href]'), function (link) {
+    if (link.pathname !== path) return;
+    if (link.classList.contains('site-nav__home')) {
+      link.classList.add('is-active');
+    } else {
+      link.setAttribute('aria-current', 'page');
+    }
+    var group = link.closest('.nav-group');
+    if (group) group.open = true;
+  });
+}());

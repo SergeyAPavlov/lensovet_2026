@@ -1,7 +1,7 @@
 # ForkGen — user guide
 
 How to build a static site **without changing any code**: the content model, the routing
-schema, templates, configuration and commands. Version 1.0.0. This is a user-facing document;
+schema, templates, configuration and commands. Version 1.9.0. This is a user-facing document;
 the full normative specification is [`spec.md`](spec.md) (in Russian).
 
 ## 1. What it is and what you need
@@ -11,18 +11,23 @@ ForkGen is a static site generator for PHP 8.1+. A `content/` directory tree bec
 (a fork), so a broken template fails only its own page while the others are still written.
 PHP is never executed in templates or content.
 
-Requirements: PHP 8.1+ and Composer. Install the dependencies:
+Requirements: PHP 8.1+ and Composer. Clone the repository and install the dependencies:
 
 ```bash
+git clone https://github.com/SergeyAPavlov/forkgen-ssg.git
+cd forkgen-ssg
 composer install
 ```
 
 ## 2. Commands
 
 ```bash
-php bin/forkgen build [--config=site/config.php] [--clean] [--now=2026-01-01T00:00:00Z]
-php bin/forkgen serve [--config=site/config.php] [--port=8000] [--now=...]
-php bin/forkgen mockups [--config=site/config.php] [--check] [--dry-run] [--force]
+php bin/forkgen build [--config=site/config.php] [--clean] [--no-incremental] [--log=LEVEL]
+        [--output-dir=DIR] [--base-path=PATH] [--url-style=STYLE] [--now=ISO-8601]
+php bin/forkgen serve [--config=site/config.php] [--port=8000] [--log=LEVEL] [--output-dir=DIR]
+        [--url-style=STYLE] [--now=ISO-8601]
+php bin/forkgen mockups [--config=site/config.php] [--check] [--dry-run] [--force] [--log=LEVEL]
+        [--mockups-dir=DIR]
 php bin/forkgen help
 php bin/forkgen --version
 ```
@@ -34,17 +39,30 @@ php bin/forkgen --version
 | `mockups` | compile block templates from the regions of the mockups (specification, section 29) |
 | `--config=PATH` | config file (default `site/config.php`) |
 | `--clean` | wipe `output_dir` and the cache before the build (build only) |
+| `--no-incremental` | rebuild every page, keeping the cache file for a later build (build only) |
+| `--output-dir=DIR` | output directory, overrides `output_dir`, relative to cwd (build and serve) |
+| `--base-path=PATH` | URL prefix of the site, overrides `base_path` (build only) |
+| `--url-style=STYLE` | `absolute`, `relative` or `file`, overrides `url_style` (build and serve) |
 | `--now=VALUE` | freeze "now", ISO-8601, for a reproducible build |
+| `--log=LEVEL` | stderr threshold: `debug`, `info`, `report`, `short`, `notice`, `warning`, `error` or `fail`, overrides `log.level` (build, serve and mockups) |
 | `--port=N` | dev-server port, 1–65535, default 8000 (serve only) |
+| `--mockups-dir=DIR` | mockups directory instead of `mockups_dir`, relative to cwd (mockups only) |
 | `--check` | compare `templates_dir` with the mockups, write nothing (mockups only) |
 | `--dry-run` | print the plan, write nothing (mockups only) |
 | `--force` | write next to files no region produces (mockups only) |
-| `--mockups-dir=DIR` | mockups directory instead of `mockups_dir`, relative to cwd (mockups only) |
 
-The report goes to stdout, errors go to stderr with the `forkgen: ` prefix. Exit codes: `0` —
-everything built, `1` — config/schema/build error (and mockup drift for `mockups --check`),
-`2` — CLI error (unknown command or option, an invalid `--now`/`--port`, an unconfigured
-mockups directory).
+All output of `build`, `serve` and `mockups` — the report and the errors — goes to stderr;
+stdout carries only `help` and `--version`. The report is a set of records with levels
+(section 14): an error is a record with the `forkgen: ` prefix. Exit codes: `0` — everything
+built, `1` — config/schema/build error (and mockup drift for `mockups --check`), `2` — CLI
+error (unknown command or option, an invalid `--now`/`--port`/`--log`, an unconfigured mockups
+directory).
+
+The overrides replace the config keys of the same name before the config is validated, so the
+usual rules apply to them: a combination the config would reject (`--base-path` together with
+`url_style: relative`) is a config error, exit code `1`, while a malformed value is a CLI error,
+exit code `2`. The set is closed — there is no generic `--set` — and `--output-dir` is relative
+to the current directory, not to the config file.
 
 ## 3. A minimal site
 
@@ -110,6 +128,7 @@ The file returns an array. Relative paths are resolved against the directory of 
 
 | Key | Req. | Meaning |
 |---|---|---|
+| `extends` | no | parent config file in the same directory: a file name, not a path |
 | `content_dir` | yes | root of the content tree |
 | `templates_dir` | yes | directory of block templates |
 | `output_dir` | yes | build directory (created) |
@@ -123,6 +142,7 @@ The file returns an array. Relative paths are resolved against the directory of 
 | `sitemap` | no | write `<output>/sitemap.xml`; strict `bool`, default `false` |
 | `languages` | no | language codes; non-empty list, first is the default language |
 | `mockups_dir` | no | mockups directory of the `mockups` command; the build never reads it |
+| `log` | no | logging: stderr threshold `level` (default `report`) and files `files` (path => list of levels), section 14 |
 
 Example (from the demo):
 
@@ -132,16 +152,45 @@ return [
     'templates_dir' => __DIR__ . '/templates',
     'output_dir'    => dirname(__DIR__) . '/build',
     'assets_dir'    => __DIR__ . '/static',
-    'mockups_dir'   => __DIR__ . '/mockups',
     'incremental'   => true,
     'sitemap'       => true,
     'languages'     => ['ru'],
 ];
 ```
 
+The file can be split with `extends`: the key names a parent file **in the same directory** and
+the keys of the child win key by key, so a preview build can reuse the shared settings:
+
+```php
+// site/config.php — a draft build on top of config.common.php
+return [
+    'extends'    => 'config.common.php',
+    'output_dir' => dirname(__DIR__) . '/build-preview',
+];
+```
+
+The same keys can live in `config.yaml` or `config.yml`: the extension picks the format, the
+keys and the messages are identical, and paths are relative to the file either way, so `__DIR__`
+is not needed. A chain may mix the formats, because the extension decides how a file is read:
+
+```yaml
+# site/config.yaml
+content_dir: content
+templates_dir: templates
+output_dir: ../build
+incremental: true
+```
+
 Rules and invariants:
 
 - An unknown key is an error (`Unknown config key "…"`).
+- The extension picks the format: `.php` returns an array, `.yaml`/`.yml` is read strictly
+  (YAML 1.2 booleans: `yes` and `on` stay strings and fail the boolean checks); another
+  extension is an error (`Site config "<file>" must be a .php, .yaml or .yml file.`).
+- `extends` is a file name in the config directory (`sub/base.php` and `base.txt` are errors);
+  chains of any length are allowed and a cycle is an error. The parent is loaded first and the
+  child replaces its keys one by one: lists such as `env` and `languages` are replaced as a
+  whole, not appended.
 - `content_dir` and `templates_dir` must exist; `output_dir` and `cache_dir` are created.
 - `output_dir` must not sit inside the sources, sources must not sit inside `output_dir`,
   sources must not contain each other, and `cache_dir` must not overlap `output_dir` or the
@@ -156,6 +205,10 @@ Rules and invariants:
 - `mockups_dir` is a path like the other directories; its existence is not checked when the
   config is loaded (`build` never reads the mockups), but it must not sit inside
   `output_dir`, `content_dir`, `templates_dir` or `assets_dir`, nor contain them.
+- `log` is a map of `level` (one of the level names, default `report`) and `files` (a map of
+  path => non-empty list of levels). A child config replaces the whole `log` block. A log file
+  must not be inside `output_dir`; unknown keys and unknown levels are errors. Log files from
+  the config are appended to and their directories are created.
 
 ## 5. Content model
 
@@ -169,6 +222,7 @@ directory:
 | `.md` | field: Markdown (CommonMark + GFM: tables, `~~strikethrough~~`, autolinks) |
 | `.html` | field: markup as is, byte for byte |
 | `.txt` | field: plain text, paragraphs in `<p>`, escaping `& < > "` |
+| `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp` | field: image (section 5.6) **and** an asset |
 | anything else | asset: copied to the output with the same relative path |
 
 The base name of a file is the field name: `content/about/title.md` → field `title`. A field
@@ -194,7 +248,9 @@ name, a duplicate name — all fail validation before the build.
 ### 5.3 Names
 
 One rule for every directory and file: lowercase Latin letters, digits, `-`, `_`; file names
-additionally allow `.` as the extension separator. Uppercase letters, Cyrillic (and any other
+additionally allow `.` as the extension separator. A name starts with a lowercase letter or
+`_`: a digit, `-` or `.` cannot be first (`frame-01`, not `01`; the base name of a file is the
+field name, and a field name starts with a letter). Uppercase letters, Cyrillic (and any other
 non-Latin letters), spaces and `# ? % & " ' < > | \ * :` are errors with a suggested fix
 (`Invalid name "content/Blog": uppercase is not allowed, use "blog".`). Case and alphabet are
 checked, not normalized — otherwise the URL would disagree with the directory name. A Cyrillic
@@ -211,7 +267,46 @@ listed in `skipped`, and never copied. A block may point at it explicitly via `p
 
 Every content file other than `md`/`html`/`txt` is copied to the output with the same path
 (`content/blog/hello/cover.jpg` → `build/blog/hello/cover.jpg`). Hidden files and directories
-(starting with `.`) are ignored.
+(starting with `.`) are ignored. A graphic file whose base name is a field name is also a
+field — see section 5.6.
+
+### 5.6 Image fields
+
+A graphic file whose base name is a field name is a field of its directory **and** an asset
+(specification, section 33):
+
+| Form | Result |
+|---|---|
+| `{{ cover }}` | `<img src="URL" width="W" height="H" alt="ALT" loading="lazy" decoding="async">` |
+| `{{ cover\|text }}` | `URL` — for attributes, `<title>` and a hand-written tag |
+
+- `{{ cover }}` prints a ready `<img>` tag with the real width and height of the file (read by
+  `getimagesize()`, no GD needed), so the browser reserves the place and the page does not jump
+  while the picture loads. The attribute order is fixed: `src`, `width`, `height`, `alt`,
+  `loading`, `decoding`; `loading="lazy"` and `decoding="async"` keep a picture below the first
+  screen from delaying the page. A hero picture that must load eagerly is written by hand:
+  `<img src="{{ cover|text }}" width="1680" height="945" alt="Cover">`.
+- `ALT` is the plain text of the field `cover-alt`, otherwise of the field `alt`, otherwise an
+  empty string: the generator invents no descriptions, and an empty `alt` is a decorative
+  picture. A text field is `md`, `html` or `txt`, or a fenced div of that name; the language
+  rules apply (`alt.de.md`, `cover-alt.de.md`), tags are stripped, runs of spaces and line
+  breaks become one space, and `& < > "` are escaped. A picture named `cover-alt.jpg` is a
+  picture field of its own, not a description. `{{ alt|text }}` prints the same text in a
+  caption — see the gallery recipes in section 16.
+- `{{ cover|text }}` is the URL of the file: `<img src="{{ cover|text }}" alt="Cover">`. The
+  address is converted from the page like `dir.url` (`url_style`, `base_path` and the language
+  prefix of a version all work), and a file URL never gets `index.html`.
+- Only a field name (§5.3) makes a picture a field: `cover.de.jpg`, `my.photo.png`, `page.png`
+  and `logo.svg` stay plain assets, and two files with one field name (`cover.jpg` next to
+  `cover.md` or `cover.png`) are a `Duplicate field` error.
+- There are no translations of an image: `cover.de.jpg` is an asset; in a language version the
+  same file is copied under the prefix and the tag points at that copy.
+- A broken picture is an error of the page whose template prints it
+  (`Image "content/…/cover.jpg" is not a readable image file.`); a directory is loaded without
+  reading binary files, so a broken picture no template prints fails nothing.
+- `|links` needs a value field: on an image it is an error
+  (`Field "cover" is an image: the filter "links" needs a value field.`), and a collection
+  cannot take an image field as its `field`.
 
 ## 6. The `site/routes.yaml` schema
 
@@ -273,6 +368,8 @@ no captures: matched segments are not passed into the template (use `dir.*` inst
 | `wrap` | list wrapper template |
 | `empty` | template for an empty list |
 | `separator` | separator between items, default `"\n"` |
+| `where` | `{ field: <field> }`: keeps only the items with a non-empty field (§15) |
+| `children` | submenu rendered under every item: a repeater of its own, allowed at any depth (§15.1) |
 
 `path` forms: `rel`, `../rel`, `/abs`, any with a `[]` suffix (the direct subdirectories).
 `..` is collapsed, escaping the content root is an error. `template` is a name without an
@@ -303,13 +400,19 @@ substitution, the rest of the text is copied byte for byte.
 |---|---|
 | `{{ name }}` | value as is (HTML) |
 | `{{ name\|text }}` | plain text: tags stripped, entities decoded, `& < > "` escaped |
+| `{{ name\|links }}` | the values of a value field as links to their pages (section 9.1) |
 | `\{{` | a literal `{{` (for JS templates inside a page) |
 
 Spaces inside the braces are allowed (`{{title}}` = `{{ title }}`). `|text` is required for
-attributes (`href`, `alt`, `datetime`) and `<title>`. There are no other filters;
-`{{ a|raw }}`, `{{ }}`, `{{ a b }}` are errors. There are no conditions, loops or expressions
+attributes (`href`, `alt`, `datetime`) and `<title>`. There are three filters: none (HTML),
+`|text` (plain text) and `|links` (links, section 9.1); a filter takes no arguments, so
+`{{ a|raw }}`, `{{ tags|links(tags) }}`, `{{ tags|links|text }}`, `{{ }}`, `{{ a b }}` are
+errors. There are no conditions, loops or expressions
 in templates. An unknown name is an error listing what is available. Partials are included
-via `{{ include "partials/site-head" }}` (rendered in a child fork of the page).
+via `{{ include "partials/site-head" }}` (rendered in a child fork of the page); an include has
+no fields of its own and takes no arguments, includes nest up to 16 levels, and a cycle or a
+missing template fails the page — every `.html` template is scanned during validation, so a
+broken include is reported before the build.
 
 ### 7.2 Built-in values (a closed set)
 
@@ -336,11 +439,12 @@ via `{{ include "partials/site-head" }}` (rendered in a child fork of the page).
 | `page.url` | `https://…` | absolute canonical URL (needs `base_url`) |
 | `page.value` | `PHP` | collection value (collection page only) |
 | `dir.value` | `PHP` | value of an item on the `/tags/` index |
-| `dir.count` | `2` | record count of a value |
+| `dir.count` | `2` | record count of a value; number of direct subdirectories of any other directory (§16) |
 | `page.lang` | `en` | page language (needs `languages`) |
 | `page.lang_prefix` | `en/` | language URL prefix: `""` or `"<lang>/"` |
 | `page.alternate.<code>` | `/en/blog/` | link to the same page in language `<code>` |
 | `env.<NAME>` | `production` | environment variable from the `env` allowlist |
+| `block.<name>` | `<nav>…</nav>` | HTML of a site block from `blocks` in routes.yaml (§15) |
 | `now` | `2026-12-10T12:34:56Z` | build moment, one value per build |
 
 Times are always ISO-8601 UTC. `now` is one per build and overridden by `--now=…`. `site.*`
@@ -356,6 +460,11 @@ and `env.*` values are inserted as HTML — use `|text` in attributes.
 | empty list (`empty`) | page directory | `count` = 0 |
 
 `page.dir.*` is available in every context and always points at the page.
+
+A repeater with the `children` key renders a submenu under every item: the item template gets
+`{{ children }}` (ready HTML, like `items` of a wrapper), and in the wrapper, the empty
+template and the includes of that submenu the directory of fields is the directory of the
+item, not of the page (§15.1), while the item template of the submenu reads the sub-item.
 
 ### 7.4 Mockups
 
@@ -401,14 +510,16 @@ directory.
   is clamped.
 - `repeat: page` — the items of the current pagination page (needs `paginate` on the route).
 
-The operation order is fixed: **collect items → sort → range/page slice → render**. `sort`
+The operation order is fixed: **collect items → `where` filter → sort → range/page slice →
+render**. `sort`
 is a field or `dir.*`, default `dir.name`; `order` is `asc`/`desc`. Numbers compare
 numerically, strings compare naturally without case (`post-2` < `post-10`), ties fall back to
 `dir.name`. A missing sort key is a page error.
 
 `wrap` receives the already-joined `items` and `count`; an empty list renders `empty` (or an
 empty string without it); `separator` is inserted only between items. There are no nested
-repeaters.
+repeaters: an item template contains no blocks of its own — the only list inside an item is
+the submenu declared by the `children` key of the block (§15.1).
 
 ## 9. Collections (tags and archives)
 
@@ -451,6 +562,46 @@ items are the virtual value directories (`dir.value`, `dir.count`). On a value p
 tag filled later): the value joins the index with `dir.count` = 0 and has one empty page.
 `values` is not allowed with `group`.
 
+### 9.1 Links by a field value (`|links`)
+
+A record can print its values as links to the pages of their collection — the third filter of a
+placeholder. In the header of a record page:
+
+```html
+<p class="tags">{{ tags|links }}</p>
+```
+
+and in the card of a list (`post-item`, inside a repeater):
+
+```html
+<a class="card" href="{{ dir.url }}{{ page.index }}">
+  <h2>{{ title|text }}</h2>
+  <span class="tags">{{ tags|links }}</span>
+</a>
+```
+
+The output is `<a href="/tags/php/">PHP</a>, <a href="/tags/fork-join/">fork-join</a>`: one
+`<a href>` per value, `, ` between them, the value in the spelling of the first record of the
+collection, and the address built like `dir.url` (`url_style`, `base_path`, the language prefix
+of the page) from the page address, not from the card — every card of `/tags/php/page/2/` gets
+the same prefix, and in the default absolute style the same `/tags/…/` link. If the collection
+has no record with the value yet, the value
+stays plain text; a field of separators only prints nothing.
+
+- The collection is found by the field name: exactly one collection must have `field: tags`,
+  it must have a value route (`/tags/*`) and no `group`. Otherwise the page fails with a
+  message naming the field and the collections; there are no arguments, `|links(tags)` is an
+  invalid placeholder.
+- `|links` works on a field only: `page.value`, `dir.url`, `site.title`, `now` and the `items`
+  of a wrapper are refused with `The filter "links" is not available for built-in value "…".`
+- `|text` stays the filter for attributes and inline text: `|links` inserts `<a href>`, so it
+  cannot go into `href`, `alt` or `<title>`.
+- `|links` does not build the link to the index `/tags/`: that is an ordinary template link
+  (`{{ page.base }}tags/{{ page.index }}`), and on a value page the value is already
+  `page.value`.
+- The page key covers the composition of the collection, so a record that joins a value
+  rebuilds the pages that printed it as text ([`spec.md`](spec.md), section 30.6).
+
 ## 10. Language versions
 
 `'languages' => ['ru', 'en']` turns the site multilingual. The first code is the default
@@ -488,6 +639,13 @@ version does not exist). In-language navigation is via `page.lang_prefix` (`""` 
 - **`'sitemap' => true`** — writes `<output>/sitemap.xml` with every HTML page in model order
   (pages with `page_file` and failed pages are not included; `<lastmod>` is deliberately
   absent).
+- **`og:image`** — the absolute URL of a picture for social previews is the site variable
+  `base_url` plus the URL of an image field:
+  `<meta property="og:image" content="{{ site.base_url }}{{ cover|text }}">`. `{{ cover|text }}`
+  follows `url_style` (§12), so the line is right with the default `absolute` style and a
+  `base_path`, and wrong in `relative` and `file` (those modes are for local preview). A page
+  without the field cannot print the line — templates have no conditions — so put it into the
+  template of a page that has a cover (a record or an album, §16); `og:url` is `{{ page.url }}`.
 
 ## 12. Link addressing
 
@@ -513,7 +671,8 @@ Hand-written links are not rewritten.
 content of fields, templates with their include closure, `routes.yaml` and the `env`-allowlist
 values). If the key matches and `index.html` is in place, the page is not rendered — the
 report shows `reused: N`. Pages that read `now`/`dir.mtime` are never cached (`uses now`).
-`--clean` wipes both the output and the cache.
+A site block with `children` adds the fields and the templates of every submenu level to the
+key of every page (§15.1). `--clean` wipes both the output and the cache.
 
 `forkgen serve` builds incrementally, starts `php -S 127.0.0.1:<port> -t <output_dir>` and
 rebuilds when a source changes (polling every 250 ms). There is no live reload — refresh the
@@ -523,19 +682,463 @@ page manually. A failing build is printed and the server keeps running.
 
 ```
 Built 1 of 4 page(s) in 0.005 s (forks: 3, reused: 1).
-  failed /blog/hello/ block #2 "body" (content/blog/hello/body.md): Undefined field "body" ...
+failed /blog/hello/ block #2 "body" (content/blog/hello/body.md): Undefined field "body" ...
+written:
+  / (content)
+  /blog/hello/ (content/blog/hello)
 skipped:
   /drafts/ (no route)
   /about/ (unchanged)
-warnings:
+notices:
   route "/shop/**" matched nothing
 ```
 
+Records have levels, from the least to the most important: `debug`, `info`, `report`, `short`,
+`notice`, `warning`, `error`, `fail`. A record is shown when its level is the threshold or a
+more important one; the threshold is `report` unless `log.level` or `--log=LEVEL` says
+otherwise. So the default build shows the summary (`short`), the failed pages (`error`), the
+`written:` block (`report`) and the notices (`notice`). The `skipped:` block is `info`, so a
+rebuild that reused every page prints one line and needs `--log=info` for the list:
+
+```
+$ php bin/forkgen build --log=info
+Built 0 of 18 page(s) in 0.086 s (forks: 0, reused: 18).
+skipped:
+  / (unchanged)
+  ...
+```
+
+`--log=short` leaves the summary line and the errors, `--log=debug` adds the records of the run
+(`options: …`, `config: read …`, `page /blog/hello/: unchanged, reused`, `write …`,
+`include …`), `--log=fail` leaves only a crash. The threshold never changes the exit code: a
+failed build returns `1` even when `--log=fail` hid its error.
+
+Errors are records of level `error` and start with `forkgen: ` in stderr: `failed …` is one
+record per page, and every difference of `mockups --check` is an `error` record of its own.
+`warning` records are rare failures that do not stop the work (a log file that cannot be
+opened, a broken or foreign cache, a stray template kept by `--force`); `fail` is an unhandled
+exception or a fatal error of PHP.
+
+Log files come from the config and are appended to between runs:
+
+```php
+'log' => [
+    'level' => 'report',
+    'files' => [
+        'var/log/build.log' => ['short', 'error'],
+        'var/log/debug.log' => ['debug'],
+    ],
+],
+```
+
+A file receives exactly the levels it lists — a list, not a threshold. Every line carries its
+own `YYYY-MM-DD HH:MM:SS [level] ` prefix, so `grep '\[error\]' var/log/build.log` finds any
+line of a multi-line block, not only its header. The directories of the files are created; a
+file that cannot be opened is a `warning` on stderr and the build goes on.
+
 Validation collects **all** errors and prints them before the build (code 1); render errors
 belong to the page — it goes into `failed`, the others are written (code 1). `skipped` lists
-the reasons (`no route`, `unchanged`, `uses now`), `warnings` are non-fatal. The full message
+the reasons (`no route`, `unchanged`, `uses now`), `notices` are non-fatal. The full message
 catalog is section 12.3 of the spec.
 
+## 15. Site blocks and the menu
 
+A site block is a named block of the top-level `blocks` map of `routes.yaml`. It renders
+once per page **before** the blocks of the route, and a template inserts the ready HTML as
+`{{ block.<name> }}` (the value works in any template, `include`, wrapper and repeater item).
 
+```yaml
+blocks:
+  menu:
+    path: "/[]"              # directories of the content root ("" is the page directory)
+    repeat: all
+    where: { field: menu }   # only directories with a non-empty "menu" field
+    template: menu-item
+    wrap: site-menu
+    separator: "\n"
 
+routes:
+  - path: /**
+    blocks:
+      - { name: hero, template: page }
+```
+
+```html
+<!-- templates/menu-item.html: the menu field is the label, dir.url is the link -->
+<a href="{{ dir.url }}{{ page.index }}">{{ menu|text }}</a>
+```
+
+```html
+<!-- templates/partials/site-nav.html: insert the block -->
+{{ block.menu }}
+```
+
+- `blocks` is a map "name => block record" of section 6.4 without `name` and `collection`;
+  `repeat: page` is unavailable (a site block has no route). The name may not be reserved;
+  `block` is reserved now too.
+- `where: { field: <field> }` filters the list: an item stays when its directory has the
+  field (the file `menu.md`/`menu.en.md` or a fenced div) and its plain text is not empty.
+  A directory without the field is skipped silently; virtual collection directories have no
+  fields and are skipped too. The filter runs before `sort` and `range`.
+- `path: "/"` is the content root, `path: ""` is the page directory: `path: "/[]"` lists
+  the root directories from any page, a block without `path` is a shared header/footer.
+- A block sees only the blocks defined **above** it; a forward or self reference is an error.
+- Listing collection values without a filter: `path: "/tags[]"` with `{{ dir.url }}`,
+  `{{ dir.value|text }}` and `{{ dir.count }}` in the item template — see section 9.
+- Cache: editing the `menu` field rebuilds the whole site (the menu is on every page),
+  editing `title.md` of a menu directory rebuilds only the page of that title.
+  `sort: dir.mtime` in a site repeater makes pages uncacheable.
+
+### 15.1 Nested menus (`children`)
+
+A menu of groups is the same site block with the key `children`: a submenu rendered under
+every item and handed to the item template as `{{ children }}`. The submenu is a repeater of
+its own and may have `children` again — the depth of the menu is the depth of this nesting.
+
+```yaml
+blocks:
+  menu:
+    path: "/_menu[]"          # the service tree: no pages are built from "_" directories
+    repeat: all
+    where: { field: menu }    # an item is a directory with the "menu" field (its label)
+    sort: order
+    template: menu-item       # {{ children }}
+    separator: "\n"
+    children:
+      template: menu-link     # a sub-item: usually prints {{ children }} of its own level
+      where: { field: menu }
+      sort: order
+      wrap: menu-group        # a non-empty submenu: a group with items
+      empty: menu-empty       # an empty submenu: one link with the fields of the item
+      separator: "\n"
+```
+
+```html
+<!-- templates/menu-item.html: the item itself only prints its submenu -->
+{{ children }}
+
+<!-- templates/menu-group.html: wrap of the submenu; menu is the field of the item -->
+<details class="nav-group"><summary>{{ menu|text }}</summary><ul>{{ items }}</ul></details>
+
+<!-- templates/menu-empty.html: empty of the submenu; href and menu are fields of the item -->
+<a class="site-nav__single" href="{{ href|text }}">{{ menu|text }}</a>
+
+<!-- templates/menu-link.html: template of the submenu; href and menu are fields of the sub-item -->
+<li><a href="{{ href|text }}">{{ menu|text }}</a></li>
+```
+
+The content is a service directory `content/_menu/`: an item is a directory with `menu.md`
+(the label), `order.md` (the position) and, when the item is a link, `href.md` (the URL from
+the site root, which need not lie inside the menu tree). A sub-item of a group is a directory
+inside the directory of the group.
+
+- `children` takes the keys of a site block: `path`, `repeat`, `sort`, `order`, `template`,
+  `wrap`, `empty`, `separator`, `where` and `children` again. `name`, `collection` and
+  `repeat: page` are schema errors; `children.template` is required, as is `template` of the
+  block itself. Diagnostics name the block the author wrote and prefix the options of the
+  submenu with `children.` (`children.sort`, `invalid children.order`).
+- The base of a submenu is the directory of the item: without `path` it lists the direct
+  subdirectories of the item, and `children.path` (ending in `[]`, as any list) moves the
+  base below the item. `repeat` is `all` by default; `range[x:y]` is allowed.
+- The directory of fields of the wrapper and the empty template of a submenu is the
+  directory of the **item** (`{{ menu }}`, `{{ href }}`), while the item template of the
+  submenu reads the **sub-item**; `include` inside those templates sees the item as well.
+- A group and a link are told apart by data, not by conditions: an empty submenu renders
+  `empty` (one link), a non-empty one renders `wrap` (a group with `items`). A group heading
+  needs `menu.md` only: its item template prints `{{ children }}` and never reads `href`. A
+  node that is both a link and a group puts its link markup in `wrap` — and then it needs
+  `href.md` as well. A directory without `menu.md` is skipped by `where` (a draft item);
+  `tests/Fixtures/menu` is a three-level menu of this kind.
+- Cache: editing `menu.md` of a sub-item rebuilds the whole site, as does editing any menu
+  template; a subdirectory without the `menu` field changes no page key.
+- The engine does not highlight the active item: `aria-current` and opening the group of the
+  current page by `location.pathname` are a few lines of the site's own JS.
+
+## 16. Galleries
+
+ForkGen has no gallery engine: an album is a directory, a frame is a subdirectory, a picture
+is an image field (§5.6) and a list of frames is a repeater. Two recipes cover the usual
+cases; `tests/Fixtures/gallery` is a working site with both of them.
+
+Frame directories follow the name rule of §5.3: `frame-01`, `frame-02`; `01` is not a valid
+name (a name starts with a letter or `_`).
+
+### 16.1 A gallery of a record (A1)
+
+Frames are the direct subdirectories of the record directory:
+
+```
+content/blog/hello/
+  title.md
+  body.md
+  frame-01/
+    cover.jpg
+    alt.md
+  frame-02/
+    cover.jpg
+    alt.md
+```
+
+`cover.jpg` is the image field of the frame (§5.6), `alt.md` is its description: `{{ cover }}`
+takes it as `alt="…"` (the field `cover-alt`, otherwise `alt`, §5.6), and `{{ alt|text }}`
+prints the same text in the caption. A frame can carry more picture fields (`thumb.jpg`) and
+text fields.
+
+```yaml
+- path: /blog/*
+  blocks:
+    - { name: post, template: post }
+    - name: photos
+      path: "[]"
+      repeat: all
+      sort: dir.name
+      template: photo-item
+      wrap: photo-list
+      empty: photo-list-empty
+      separator: "\n"
+```
+
+```html
+<!-- templates/photo-item.html -->
+<figure>{{ cover }}<figcaption>{{ alt|text }}</figcaption></figure>
+```
+
+```html
+<!-- templates/photo-list.html -->
+<div class="gallery">{{ items }}</div>
+```
+
+```html
+<!-- templates/photo-list-empty.html -->
+<p class="gallery-empty">No photos</p>
+```
+
+The output of `/blog/hello/`:
+
+```html
+<div class="gallery"><figure><img src="/blog/hello/frame-01/cover.png" width="2" height="3" alt="First frame" loading="lazy" decoding="async"><figcaption>First frame</figcaption></figure>
+…
+</div>
+```
+
+- `{{ alt|text }}` is an ordinary field read: a frame without `alt.md` fails its page
+  (`Undefined field "alt" …`). If captions are optional, leave the `<figcaption>` out of the
+  item template — the `alt` attribute of the tag is empty then.
+- `{{ dir.count }}` on the record page is the number of frames (§7.2), so a "12 photos" line
+  next to the gallery is `{{ dir.count }}` in the record template.
+- Frames are not pages while the record route has one segment (`/blog/*`). A route
+  `/blog/**` would turn `frame-01` into a page of its own — keep the record route narrow.
+- Any other subdirectory of the record would be an item too; service directories (`_drafts`)
+  and hidden ones are never listed (§5.4). When the record has other subdirectories, keep the
+  frames in a container: `blog/hello/photos/frame-01/…` with `path: "photos[]"` — the same
+  item template, only the list source changes.
+- Language versions (§10): a directory gets a mirror only where it has a translated file.
+  `/de/blog/hello/` exists when the record has a German file, and its gallery lists only
+  frames that have a German file of their own (`frame-01/alt.de.md`): a frame with `alt.md`
+  only is not mirrored and is absent in the German version. Translate the caption together
+  with the frame.
+
+### 16.2 Albums (A2)
+
+An album is a directory with a cover and the same frame subdirectories; an index page lists
+the albums, and a site block shows a teaser:
+
+```
+content/gallery/
+  title.md
+  body.md
+  eda/
+    title.md
+    date.txt
+    cover.jpg
+    cover-alt.md
+    frame-01/…
+    frame-02/…
+  sea/
+    title.md
+    date.txt
+    cover.jpg
+    frame-01/…
+```
+
+```yaml
+vars:
+  title: Gallery
+  base_url: https://example.test
+
+blocks:
+  gallery-teaser:
+    path: "/gallery[]"
+    repeat: range[1:3]
+    where: { field: cover }
+    sort: date
+    order: desc
+    template: album-card
+    wrap: album-list
+    separator: "\n"
+
+routes:
+  - path: /gallery
+    blocks:
+      - { name: body, template: gallery }
+      - name: albums
+        path: "[]"
+        repeat: all
+        where: { field: cover }
+        sort: date
+        order: desc
+        template: album-card
+        wrap: album-list
+        empty: album-list-empty
+        separator: "\n"
+
+  - path: /gallery/*
+    blocks:
+      - { name: album, template: album-page }
+      - name: photos
+        path: "[]"
+        repeat: all
+        sort: dir.name
+        template: photo-item
+        wrap: photo-list
+        empty: photo-list-empty
+        separator: "\n"
+```
+
+```html
+<!-- templates/album-card.html -->
+<a class="album" href="{{ dir.url }}{{ page.index }}">
+  <h2>{{ title|text }}</h2>
+  <span class="count">{{ dir.count }}</span>
+</a>
+```
+
+```html
+<!-- templates/album-list.html -->
+<div class="albums">{{ items }}</div>
+```
+
+```html
+<!-- templates/album-page.html: the album has title.md, date.txt and cover.jpg -->
+<article class="album">
+  <h1>{{ title|text }}</h1>
+  <time datetime="{{ date|text }}">{{ date|text }}</time>
+  {{ cover }}
+</article>
+```
+
+- `{{ dir.count }}` in an album card is the number of direct subdirectories of the album —
+  its frames (§7.2), so the card prints "12". In the card `dir.*` is the album directory and
+  `page.index` closes the link for `url_style: file` (§12).
+- The cover description is `cover-alt.md` (one album: `alt.md` would work too): `{{ cover }}`
+  takes `alt` from `cover-alt`, otherwise `alt`, otherwise stays empty (§5.6).
+- `where: { field: cover }` keeps only directories that have a cover field; it does not check
+  `date`. `sort: date` needs a `date` field in every album, otherwise the page fails with
+  `Undefined sort key "date" for item "/gallery/…".` (`date.txt` holds the date, §8).
+- The teaser is a site block (§15): `{{ block.gallery-teaser }}` in any template shows the
+  first three albums by date; `repeat: range[1:3]` slices after the filter and the sort.
+- The index route `/gallery` is an exact path, `/gallery/*` serves the albums; the frame
+  directories are in neither, so they stay non-pages. An album without frames prints the
+  `empty` template (`photo-list-empty`), an index without albums — `album-list-empty`.
+- In a language version the list shows only mirrored albums and frames (§10 and §16.1).
+
+### 16.3 Social tags and the loader
+
+The social `og:image` of a page with a cover is assembled from `site.base_url` and
+`{{ cover|text }}` — the recipe and its limits are in section 11. `og:url` is `{{ page.url }}`.
+
+Pictures, thumbnails and EXIF dates are prepared before the build: `bin/forkgen-gallery`
+(section 17, specification section 34) resizes the source photos, makes the frame directories
+and the fields of both recipes above, so the guide's layout is what the loader writes.
+
+## 17. The gallery loader (`forkgen-gallery`)
+
+Pictures are prepared before the build by a separate command, `bin/forkgen-gallery`
+(specification, section 34): it resizes photos, makes thumbnails, writes the fields,
+descriptions and dates and lays the files out as one of the gallery recipes of section 16.
+The build needs no PHP extension; the loader needs `exif` and one of `gd` or `imagick`:
+
+```bash
+php bin/forkgen-gallery --version
+php bin/forkgen-gallery help
+php bin/forkgen-gallery exif D:/photos/IMG_0001.jpg   # tags to write a plan
+php bin/forkgen-gallery check site/import/eda.yaml    # validate, print the files, write nothing
+php bin/forkgen-gallery import site/import/eda.yaml   # import into the content tree
+```
+
+The output (the summary, the files, the `routes.yaml` block, the tags of `exif`) goes to
+stdout; errors go to stderr as `forkgen-gallery: …`. Exit codes: `0` — done, `1` — plan or
+import error, `2` — CLI error.
+
+### 17.1 A plan
+
+A plan is a YAML file next to the site (`site/import/eda.yaml`); paths are counted from the
+plan file. An album of the recipe 16.2:
+
+```yaml
+source: D:/Фото/Эда-2026
+target: ../content/gallery/eda
+layout: album
+order: exif
+skip: '^\.|thumb'
+parse: '^(?<date>\d{4}-\d{2}-\d{2})_(?<slug>[^.]+)$'
+image:
+  name: cover
+  resize: { max_width: 1600, max_height: 1600, quality: 82 }
+  format: jpg
+  background: '#ffffff'
+thumbs:
+  - { name: thumb, size: 480, quality: 80 }
+fields:
+  - { name: date, from: 'exif.DateTimeOriginal', format: date }
+  - { name: caption, from: sidecar }
+alt: sidecar
+album:
+  cover: first
+  cover_resize: { max_width: 800, quality: 82 }
+  title: Эда
+  date: min
+```
+
+- `layout`: `album` — cover, `title.md`, `date.txt` and frames; `frames` — only frames of a
+  record (16.1); `fields` — files right in the target, as fields of the target page (§5.6).
+- `order`: `name` (natural), `mtime`, `exif` (the date of shooting).
+- `skip` — regex of file names to leave out; `parse` — regex with named groups of the base
+  name, so a field can take a group (`from: name.slug`) and a name template can use `{slug}`
+  (plus `{n}` and `{n:02}` for the frame number).
+- `image`: output name (`cover`), `resize` box without upscaling, `format: jpg` or `keep`
+  (keeps the source format), `background` for a JPEG from a transparent picture.
+- `thumbs`: small copies, each is a field of the frame (`thumb.jpg`, so `{{ thumb }}` in the
+  template prints `<img …>` as well).
+- `fields`: `from` is `exif.<Tag>`, `name.<group>`, `sidecar` (`<name>.md` or `<name>.txt`
+  next to the picture) or a literal; `format: date` writes `YYYY-MM-DD`, so `sort: date`
+  works.
+- `alt: sidecar` writes `alt.md` of the frame from the sidecar, when there is one; a literal
+  writes it always.
+- `album`: `cover` is the frame number or `first`; `cover_resize` makes the album cover
+  smaller than the frames; `title` becomes `title.md` (default: the target directory name);
+  `date: min` or `max` writes `date.txt` from the field `date`.
+
+### 17.2 What it writes and how it behaves
+
+- Frames are directories `frame-01`, `frame-02`, … in the order after `skip` and the sort —
+  a name starts with a letter (§5.3), so the number goes after `frame-`.
+- `--dry-run` (and `check`) validate the whole plan, read the sources through the driver and
+  print the files, writing nothing at all.
+- A target directory that is not empty is refused (`Target directory "…" is not empty.`);
+  `--force` overwrites the files of the plan and never deletes anything. Nothing is written
+  outside the target.
+- The same driver gives the same bytes on a repeated import (GD and Imagick encoders differ,
+  so commit the result of one driver).
+- Without the `exif` extension a plan without EXIF fields still works (orientation is
+  ignored); `order: exif`, `from: exif.Tag` and the `exif` command need the extension.
+- After the import the printed `routes.yaml:` block is the snippet for the layout — copy it
+  into the schema, or take it from section 16.
+- `fields` layout is the case without subdirectories: the files are fields of the target
+  page, so its template uses `{{ cover }}`, `{{ thumb }}`, `{{ caption }}`.
+
+### 17.3 Limits
+
+The loader keeps one plan to one target directory, reads the top level of the source only
+and knows the raster formats of section 5.6 (`jpg`, `jpeg`, `png`, `gif`, `webp`). It is an
+import tool, not a part of `build`: `forkgen build` never runs it.
